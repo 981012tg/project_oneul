@@ -1,16 +1,20 @@
 import os
 
-from datetime import datetime, timedelta
+from datetime import (
+    datetime,
+    timedelta,
+    timezone
+)
 
 import requests
 from dotenv import load_dotenv
 
 
-# weather.py와 같은 프로젝트 폴더의 .env 파일을 불러옴
+# .env 파일 불러오기
 load_dotenv()
 
 
-# .env 또는 Render 환경변수에서 인증키를 가져옴
+# .env 또는 Render 환경변수에서 API 키 가져오기
 SERVICE_KEY = os.getenv(
     "WEATHER_SERVICE_KEY",
     ""
@@ -24,6 +28,13 @@ WEATHER_URL = (
 )
 
 
+# 한국 시간 UTC+9
+KOREA_TIMEZONE = timezone(
+    timedelta(hours=9)
+)
+
+
+# 지역별 기상청 격자 좌표
 REGION_GRID = {
     "서울": {
         "nx": 60,
@@ -37,6 +48,7 @@ REGION_GRID = {
 }
 
 
+# 하늘 상태 코드
 SKY_VALUES = {
     "1": "맑음",
     "3": "구름많음",
@@ -44,6 +56,7 @@ SKY_VALUES = {
 }
 
 
+# 강수 형태 코드
 PTY_VALUES = {
     "0": "없음",
     "1": "비",
@@ -53,9 +66,16 @@ PTY_VALUES = {
 }
 
 
+def get_korea_now():
+
+    return datetime.now(
+        KOREA_TIMEZONE
+    )
+
+
 def get_base_date_time():
 
-    now = datetime.now()
+    now = get_korea_now()
 
     base_times = [
         "0200",
@@ -76,21 +96,23 @@ def get_base_date_time():
             base_time[:2]
         )
 
-        # 기상청 발표 직후 바로 조회하면
-        # 데이터가 준비되지 않을 수 있어서 10분 뒤 기준
-        base_datetime = now.replace(
+        # 발표 직후에는 데이터가 아직 없을 수 있으므로
+        # 발표 시각에서 15분이 지난 자료만 사용
+        available_datetime = now.replace(
             hour=hour,
-            minute=10,
+            minute=15,
             second=0,
             microsecond=0
         )
 
-        if now >= base_datetime:
+        if now >= available_datetime:
 
             available_times.append(
                 base_time
             )
 
+    # 오늘 발표된 자료가 있으면
+    # 가장 최근 발표 자료 사용
     if available_times:
 
         return (
@@ -98,6 +120,8 @@ def get_base_date_time():
             available_times[-1]
         )
 
+    # 새벽 2시 15분 전이면
+    # 전날 23시 발표 자료 사용
     yesterday = now - timedelta(
         days=1
     )
@@ -115,8 +139,8 @@ def request_weather_items(
     if not SERVICE_KEY:
 
         print(
-            "WEATHER_SERVICE_KEY "
-            "환경변수가 설정되지 않았습니다."
+            "WEATHER_SERVICE_KEY가 "
+            "설정되지 않았습니다."
         )
 
         return []
@@ -128,8 +152,8 @@ def request_weather_items(
     if grid is None:
 
         print(
-            f"{region}의 기상청 "
-            "격자 좌표가 없습니다."
+            f"{region}의 격자 좌표가 "
+            "등록되지 않았습니다."
         )
 
         return []
@@ -141,7 +165,7 @@ def request_weather_items(
     params = {
         "serviceKey": SERVICE_KEY,
         "pageNo": 1,
-        "numOfRows": 1000,
+        "numOfRows": 2000,
         "dataType": "JSON",
         "base_date": base_date,
         "base_time": base_time,
@@ -154,7 +178,7 @@ def request_weather_items(
         response = requests.get(
             WEATHER_URL,
             params=params,
-            timeout=10
+            timeout=15
         )
 
         response.raise_for_status()
@@ -162,7 +186,7 @@ def request_weather_items(
     except requests.RequestException as error:
 
         print(
-            "날씨 API 요청 오류:",
+            "날씨 API 요청 실패:",
             error
         )
 
@@ -179,10 +203,6 @@ def request_weather_items(
             "JSON 형식이 아닙니다."
         )
 
-        print(
-            response.text[:500]
-        )
-
         return []
 
     api_response = data.get(
@@ -196,16 +216,18 @@ def request_weather_items(
     )
 
     result_code = header.get(
-        "resultCode"
+        "resultCode",
+        ""
     )
 
     if result_code != "00":
 
         print(
             "날씨 API 오류:",
+            result_code,
             header.get(
                 "resultMsg",
-                "알 수 없는 오류"
+                ""
             )
         )
 
@@ -221,12 +243,38 @@ def request_weather_items(
         {}
     )
 
+    if not isinstance(
+        items_data,
+        dict
+    ):
+
+        return []
+
     items = items_data.get(
         "item",
         []
     )
 
+    if not isinstance(
+        items,
+        list
+    ):
+
+        return []
+
     return items
+
+
+def make_empty_weather_data():
+
+    return {
+        "TMP": [],
+        "TMN": [],
+        "TMX": [],
+        "POP": [],
+        "SKY": [],
+        "PTY": []
+    }
 
 
 def group_weather_by_date(
@@ -264,21 +312,12 @@ def group_weather_by_date(
 
             weather_by_date[
                 forecast_date
-            ] = {
-                "TMP": [],
-                "TMN": [],
-                "TMX": [],
-                "POP": [],
-                "SKY": [],
-                "PTY": []
-            }
+            ] = make_empty_weather_data()
 
-        if (
-            category
-            not in weather_by_date[
-                forecast_date
-            ]
-        ):
+        if category not in weather_by_date[
+            forecast_date
+        ]:
+
             continue
 
         weather_by_date[
@@ -325,24 +364,86 @@ def find_value_near_noon(
 ):
 
     if not values:
+
         return ""
+
+    # 정오 자료가 있으면 정오 자료 사용
+    for item in values:
+
+        if item.get(
+            "time"
+        ) == "1200":
+
+            return item.get(
+                "value",
+                ""
+            )
+
+    # 정오 자료가 없으면
+    # 정오와 가장 가까운 시간 사용
+    try:
+
+        sorted_values = sorted(
+            values,
+            key=lambda item: abs(
+                int(
+                    item.get(
+                        "time",
+                        "0000"
+                    )
+                )
+                - 1200
+            )
+        )
+
+    except ValueError:
+
+        return values[0].get(
+            "value",
+            ""
+        )
+
+    return sorted_values[0].get(
+        "value",
+        ""
+    )
+
+
+def get_precipitation(
+    values
+):
+
+    precipitation_list = []
 
     for item in values:
 
-        if item["time"] == "1200":
-
-            return item["value"]
-
-    sorted_values = sorted(
-        values,
-        key=lambda item: abs(
-            int(item["time"]) - 1200
+        code = item.get(
+            "value",
+            "0"
         )
-    )
 
-    return sorted_values[0][
-        "value"
-    ]
+        precipitation = PTY_VALUES.get(
+            code,
+            "없음"
+        )
+
+        if precipitation == "없음":
+
+            continue
+
+        if precipitation not in precipitation_list:
+
+            precipitation_list.append(
+                precipitation
+            )
+
+    if precipitation_list:
+
+        return ", ".join(
+            precipitation_list
+        )
+
+    return "없음"
 
 
 def summarize_weather(
@@ -350,28 +451,20 @@ def summarize_weather(
     weather_data
 ):
 
-    temperature_values = (
-        get_number_values(
-            weather_data["TMP"]
-        )
+    temperature_values = get_number_values(
+        weather_data["TMP"]
     )
 
-    minimum_values = (
-        get_number_values(
-            weather_data["TMN"]
-        )
+    minimum_values = get_number_values(
+        weather_data["TMN"]
     )
 
-    maximum_values = (
-        get_number_values(
-            weather_data["TMX"]
-        )
+    maximum_values = get_number_values(
+        weather_data["TMX"]
     )
 
-    rain_values = (
-        get_number_values(
-            weather_data["POP"]
-        )
+    rain_values = get_number_values(
+        weather_data["POP"]
     )
 
     if minimum_values:
@@ -425,55 +518,24 @@ def summarize_weather(
         "정보 없음"
     )
 
-    precipitation_types = []
-
-    for item in weather_data["PTY"]:
-
-        precipitation_type = (
-            PTY_VALUES.get(
-                item["value"],
-                "정보 없음"
-            )
-        )
-
-        if (
-            precipitation_type
-            not in [
-                "없음",
-                "정보 없음"
-            ]
-            and precipitation_type
-            not in precipitation_types
-        ):
-
-            precipitation_types.append(
-                precipitation_type
-            )
-
-    if precipitation_types:
-
-        precipitation_type = ", ".join(
-            precipitation_types
-        )
-
-    else:
-
-        precipitation_type = "없음"
+    precipitation = get_precipitation(
+        weather_data["PTY"]
+    )
 
     return {
         "date": forecast_date,
+        "date_label": format_date_label(
+            forecast_date
+        ),
+        "sky": sky,
+        "precipitation": precipitation,
+        "precipitation_type": precipitation,
+        "rain_probability": rain_probability,
         "minimum_temperature": (
             minimum_temperature
         ),
         "maximum_temperature": (
             maximum_temperature
-        ),
-        "rain_probability": (
-            rain_probability
-        ),
-        "sky": sky,
-        "precipitation_type": (
-            precipitation_type
         )
     }
 
@@ -486,41 +548,55 @@ def get_weather_forecasts(
         region
     )
 
-    weather_by_date = (
-        group_weather_by_date(
-            items
-        )
+    if not items:
+
+        return []
+
+    weather_by_date = group_weather_by_date(
+        items
     )
 
     forecasts = []
 
-    today_string = datetime.now().strftime(
-        "%Y%m%d"
-    )
+    today = get_korea_now().date()
 
-    for forecast_date in sorted(
-        weather_by_date.keys()
-    ):
+    # 오늘, 내일, 모레, 글피 날짜
+    target_dates = []
 
-        weather_data = weather_by_date[
-            forecast_date
-        ]
+    for day_number in range(4):
 
-        if forecast_date == today_string:
+        target_date = today + timedelta(
+            days=day_number
+        )
 
-            if not weather_data["TMP"]:
-                continue
+        target_dates.append(
+            target_date.strftime(
+                "%Y%m%d"
+            )
+        )
 
-        else:
+    for target_date in target_dates:
 
-            if (
-                not weather_data["TMN"]
-                or not weather_data["TMX"]
-            ):
-                continue
+        weather_data = weather_by_date.get(
+            target_date
+        )
+
+        if weather_data is None:
+
+            continue
+
+        # 기온·하늘·강수 정보가 하나도 없으면 제외
+        if (
+            not weather_data["TMP"]
+            and not weather_data["TMN"]
+            and not weather_data["TMX"]
+            and not weather_data["SKY"]
+        ):
+
+            continue
 
         weather = summarize_weather(
-            forecast_date,
+            target_date,
             weather_data
         )
 
@@ -529,6 +605,15 @@ def get_weather_forecasts(
         )
 
     return forecasts
+
+
+def get_forecasts(
+    region="서울"
+):
+
+    return get_weather_forecasts(
+        region
+    )
 
 
 def format_date_label(
@@ -554,32 +639,24 @@ def format_date_label(
         date_object.weekday()
     ]
 
-    today = datetime.now().date()
+    today = get_korea_now().date()
 
     date_difference = (
         date_object.date()
         - today
     ).days
 
-    if date_difference == 0:
+    relative_names = {
+        0: "오늘",
+        1: "내일",
+        2: "모레",
+        3: "글피"
+    }
 
-        relative_name = "오늘"
-
-    elif date_difference == 1:
-
-        relative_name = "내일"
-
-    elif date_difference == 2:
-
-        relative_name = "모레"
-
-    elif date_difference == 3:
-
-        relative_name = "글피"
-
-    else:
-
-        relative_name = ""
+    relative_name = relative_names.get(
+        date_difference,
+        ""
+    )
 
     label = (
         f"{date_object.month}월 "
@@ -611,9 +688,7 @@ def get_forecast_dates(
 
         forecast_dates.append({
             "value": forecast["date"],
-            "label": format_date_label(
-                forecast["date"]
-            )
+            "label": forecast["date_label"]
         })
 
     return forecast_dates
@@ -630,16 +705,7 @@ def get_weather(
 
     for forecast in forecasts:
 
-        if (
-            forecast["date"]
-            == selected_date
-        ):
-
-            forecast["date_label"] = (
-                format_date_label(
-                    selected_date
-                )
-            )
+        if forecast["date"] == selected_date:
 
             return forecast
 
@@ -658,23 +724,26 @@ def get_recommended_place_types(
             "실외"
         ]
 
-    rain_probability = weather[
-        "rain_probability"
-    ]
+    precipitation = weather.get(
+        "precipitation",
+        "없음"
+    )
 
-    precipitation_type = weather[
-        "precipitation_type"
-    ]
+    rain_probability = weather.get(
+        "rain_probability",
+        0
+    )
 
-    maximum_temperature = weather[
-        "maximum_temperature"
-    ]
-
-    minimum_temperature = weather[
+    minimum_temperature = weather.get(
         "minimum_temperature"
-    ]
+    )
 
-    if precipitation_type != "없음":
+    maximum_temperature = weather.get(
+        "maximum_temperature"
+    )
+
+    # 비 또는 눈이 오는 날
+    if precipitation != "없음":
 
         return [
             "실내",
@@ -682,6 +751,7 @@ def get_recommended_place_types(
             "실외"
         ]
 
+    # 강수확률이 높은 날
     if rain_probability >= 50:
 
         return [
@@ -690,6 +760,7 @@ def get_recommended_place_types(
             "실외"
         ]
 
+    # 너무 더운 날
     if (
         maximum_temperature is not None
         and maximum_temperature >= 30
@@ -701,6 +772,7 @@ def get_recommended_place_types(
             "실외"
         ]
 
+    # 너무 추운 날
     if (
         minimum_temperature is not None
         and minimum_temperature <= 0
@@ -712,6 +784,7 @@ def get_recommended_place_types(
             "실외"
         ]
 
+    # 날씨가 무난하면 실외 우선
     return [
         "실외",
         "복합",
@@ -727,32 +800,40 @@ def get_recommendation_message(
 
         return (
             "날씨 정보를 가져오지 못해 "
-            "모든 장소를 표시합니다."
+            "전체 장소를 표시합니다."
         )
 
-    if (
-        weather["precipitation_type"]
-        != "없음"
-    ):
+    precipitation = weather.get(
+        "precipitation",
+        "없음"
+    )
+
+    rain_probability = weather.get(
+        "rain_probability",
+        0
+    )
+
+    minimum_temperature = weather.get(
+        "minimum_temperature"
+    )
+
+    maximum_temperature = weather.get(
+        "maximum_temperature"
+    )
+
+    if precipitation != "없음":
 
         return (
-            "비나 눈 예보가 있어 "
+            f"{precipitation} 예보가 있어 "
             "실내 장소를 먼저 추천합니다."
         )
 
-    if (
-        weather["rain_probability"]
-        >= 50
-    ):
+    if rain_probability >= 50:
 
         return (
             "강수확률이 높아 "
             "실내 장소를 먼저 추천합니다."
         )
-
-    maximum_temperature = weather[
-        "maximum_temperature"
-    ]
 
     if (
         maximum_temperature is not None
@@ -760,13 +841,9 @@ def get_recommendation_message(
     ):
 
         return (
-            "기온이 높을 것으로 예상되어 "
+            "낮 기온이 높아 "
             "실내 장소를 먼저 추천합니다."
         )
-
-    minimum_temperature = weather[
-        "minimum_temperature"
-    ]
 
     if (
         minimum_temperature is not None
@@ -774,7 +851,7 @@ def get_recommendation_message(
     ):
 
         return (
-            "기온이 낮을 것으로 예상되어 "
+            "기온이 낮아 "
             "실내 장소를 먼저 추천합니다."
         )
 
@@ -786,14 +863,19 @@ def get_recommendation_message(
 
 if __name__ == "__main__":
 
-    # API 키가 읽혔는지만 확인
-    # 실제 키는 출력하지 않음
     print(
-        "환경변수 확인:",
+        "API 키 확인:",
         bool(SERVICE_KEY)
     )
 
-    region = "대구"
+    print(
+        "한국 시간:",
+        get_korea_now().strftime(
+            "%Y-%m-%d %H:%M"
+        )
+    )
+
+    region = "서울"
 
     forecasts = get_weather_forecasts(
         region
@@ -802,67 +884,54 @@ if __name__ == "__main__":
     if not forecasts:
 
         print(
-            f"{region} 날씨 데이터를 "
+            f"{region} 날씨 정보를 "
             "가져오지 못했습니다."
         )
 
-    for forecast in forecasts:
+    for weather in forecasts:
 
         print("-" * 50)
 
         print(
-            "지역:",
-            region
-        )
-
-        print(
             "날짜:",
-            format_date_label(
-                forecast["date"]
-            )
+            weather["date_label"]
         )
 
         print(
-            "하늘 상태:",
-            forecast["sky"]
+            "하늘:",
+            weather["sky"]
         )
 
         print(
             "강수 형태:",
-            forecast[
-                "precipitation_type"
-            ]
+            weather["precipitation"]
         )
 
         print(
             "강수확률:",
-            f"{forecast['rain_probability']}%"
+            f"{weather['rain_probability']}%"
         )
 
         print(
             "최저기온:",
-            forecast[
-                "minimum_temperature"
-            ]
+            weather["minimum_temperature"]
         )
 
         print(
             "최고기온:",
-            forecast[
-                "maximum_temperature"
-            ]
+            weather["maximum_temperature"]
         )
 
         print(
             "추천 순서:",
             get_recommended_place_types(
-                forecast
+                weather
             )
         )
 
         print(
             "추천 이유:",
             get_recommendation_message(
-                forecast
+                weather
             )
         )

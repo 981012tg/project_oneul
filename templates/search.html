@@ -8,7 +8,7 @@
       content="width=device-width, initial-scale=1.0"
     />
 
-    <title>오늘 뭐하지?</title>
+    <title>검색 결과 | 오늘 뭐하지?</title>
 
     <link
       rel="stylesheet"
@@ -16,209 +16,410 @@
     />
 
     <style>
-      * {
-        box-sizing: border-box;
-      }
-
       body {
-        margin: 0;
         min-height: 100vh;
+        margin: 0;
         background:
           linear-gradient(
             135deg,
-            #fff8e7 0%,
-            #eef8ff 50%,
-            #f6efff 100%
+            #fff8ec 0%,
+            #f2f8ff 55%,
+            #f8f4ff 100%
           );
-        color: #27364b;
+        color: #25344f;
       }
 
       .page-wrapper {
-        max-width: 900px;
+        width: 100%;
+        max-width: 1180px;
         margin: 0 auto;
-        padding: 70px 20px;
+        padding: 32px 20px 60px;
       }
 
-      .hero {
-        margin-bottom: 35px;
-        text-align: center;
+      .top-navigation {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 26px;
       }
 
-      .hero-badge {
-        display: inline-block;
-        margin-bottom: 15px;
-        padding: 7px 16px;
-        border-radius: 999px;
-        background-color: #ffffff;
-        box-shadow:
-          0 5px 18px
-          rgba(0, 0, 0, 0.08);
-        color: #4b5563;
-        font-size: 14px;
-        font-weight: bold;
-      }
-
-      .hero h1 {
-        margin-bottom: 12px;
-        color: #27364b;
-        font-size: 48px;
+      .logo-link {
+        color: #25344f;
+        font-size: 1.45rem;
         font-weight: 800;
-        letter-spacing: -2px;
+        letter-spacing: -0.05em;
+        text-decoration: none;
       }
 
-      .hero p {
+      .back-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
         margin: 0;
-        color: #667085;
-        font-size: 18px;
-        line-height: 1.7;
+        padding: 9px 16px;
+        border: 1px solid #dce3ee;
+        border-radius: 12px;
+        background: rgba(
+          255,
+          255,
+          255,
+          0.88
+        );
+        color: #45536b;
+        font-size: 0.92rem;
+        font-weight: 700;
+        text-decoration: none;
       }
 
-      .search-card {
-        padding: 35px;
-        border:
-          1px solid
-          rgba(255, 255, 255, 0.8);
-        border-radius: 24px;
-        background-color:
-          rgba(255, 255, 255, 0.92);
+      .page-header {
+        margin-bottom: 24px;
+      }
+
+      .page-header h1 {
+        margin-bottom: 10px;
+        font-size: clamp(
+          2rem,
+          5vw,
+          3.2rem
+        );
+        font-weight: 800;
+        letter-spacing: -0.06em;
+        color: #25344f;
+      }
+
+      .page-header p {
+        margin: 0;
+        color: #758095;
+      }
+
+      .condition-card {
+        margin-bottom: 22px;
+        padding: 22px;
+        border: 1px solid
+          rgba(255, 255, 255, 0.9);
+        border-radius: 22px;
+        background:
+          rgba(255, 255, 255, 0.86);
         box-shadow:
-          0 18px 50px
-          rgba(40, 50, 70, 0.12);
+          0 14px 40px
+          rgba(67, 83, 120, 0.1);
       }
 
-      .search-card h2 {
-        margin-bottom: 8px;
-        color: #27364b;
-        font-size: 25px;
+      .condition-title {
+        margin-bottom: 14px;
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #33415a;
       }
 
-      .search-description {
-        margin-bottom: 28px;
-        color: #7a8494;
+      .condition-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
       }
 
-      .form-grid {
+      .condition-badge {
+        display: inline-flex;
+        align-items: center;
+        min-height: 38px;
+        padding: 8px 13px;
+        border-radius: 999px;
+        background: #f1f4fa;
+        color: #536079;
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+
+      .weather-section {
         display: grid;
         grid-template-columns:
-          1fr 1fr;
-        gap: 20px;
+          repeat(
+            auto-fit,
+            minmax(260px, 1fr)
+          );
+        gap: 16px;
+        margin-bottom: 24px;
       }
 
-      .form-group {
-        margin-bottom: 0;
-      }
-
-      .form-group label {
-        display: block;
-        margin-bottom: 8px;
-        color: #384252;
-        font-weight: bold;
-      }
-
-      .form-group select,
-      .form-group input {
-        width: 100%;
-        height: 52px;
-        margin-bottom: 0;
-        border:
-          1px solid
-          #d9e0e8;
-        border-radius: 14px;
-        background-color: #ffffff;
-        box-shadow: none;
-      }
-
-      .form-group select:focus,
-      .form-group input:focus {
-        border-color: #6c8cff;
-        box-shadow:
-          0 0 0 3px
-          rgba(108, 140, 255, 0.15);
-      }
-
-      .keyword-group {
-        grid-column: 1 / 3;
-      }
-
-      .search-button {
-        grid-column: 1 / 3;
-        margin-top: 10px;
-      }
-
-      .search-button button {
-        width: 100%;
-        height: 56px;
+      .weather-card {
         margin: 0;
+        padding: 22px;
+        border: 1px solid
+          rgba(255, 255, 255, 0.9);
+        border-radius: 22px;
+        background:
+          rgba(255, 255, 255, 0.9);
+        box-shadow:
+          0 14px 40px
+          rgba(67, 83, 120, 0.1);
+      }
+
+      .weather-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+
+      .weather-region {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #2f3e59;
+      }
+
+      .weather-date {
+        color: #758095;
+        font-size: 0.9rem;
+      }
+
+      .weather-main {
+        display: grid;
+        grid-template-columns:
+          repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .weather-item {
+        padding: 12px;
+        border-radius: 14px;
+        background: #f6f8fc;
+      }
+
+      .weather-item span {
+        display: block;
+        margin-bottom: 4px;
+        color: #8a94a5;
+        font-size: 0.78rem;
+      }
+
+      .weather-item strong {
+        color: #34415a;
+        font-size: 0.96rem;
+      }
+
+      .recommendation-message {
+        margin: 0;
+        padding: 13px 14px;
+        border-radius: 14px;
+        background: #eef2ff;
+        color: #4e5c86;
+        font-size: 0.9rem;
+        line-height: 1.6;
+      }
+
+      .weather-error {
+        margin: 0;
+        color: #7c8799;
+        line-height: 1.6;
+      }
+
+      .result-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+
+      .result-count {
+        margin: 0;
+        color: #34415a;
+        font-size: 1.15rem;
+        font-weight: 800;
+      }
+
+      .download-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        margin: 0;
+        padding: 10px 17px;
         border: none;
-        border-radius: 16px;
+        border-radius: 13px;
         background:
           linear-gradient(
             135deg,
-            #6f8cff,
-            #8d6cf1
+            #5876f2,
+            #7d63db
           );
+        color: white;
+        font-size: 0.92rem;
+        font-weight: 700;
+        text-decoration: none;
         box-shadow:
-          0 10px 25px
-          rgba(111, 140, 255, 0.3);
-        color: #ffffff;
-        font-size: 18px;
-        font-weight: bold;
+          0 10px 22px
+          rgba(88, 118, 242, 0.2);
+      }
+
+      .place-grid {
+        display: grid;
+        grid-template-columns:
+          repeat(
+            auto-fill,
+            minmax(290px, 1fr)
+          );
+        gap: 18px;
+      }
+
+      .place-card {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+        margin: 0;
+        padding: 22px;
+        border: 1px solid
+          rgba(255, 255, 255, 0.9);
+        border-radius: 22px;
+        background:
+          rgba(255, 255, 255, 0.9);
+        box-shadow:
+          0 14px 38px
+          rgba(67, 83, 120, 0.09);
         transition:
-          transform 0.2s,
-          box-shadow 0.2s;
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
       }
 
-      .search-button button:hover {
-        transform:
-          translateY(-2px);
+      .place-card:hover {
+        transform: translateY(-3px);
         box-shadow:
-          0 14px 30px
-          rgba(111, 140, 255, 0.38);
+          0 18px 44px
+          rgba(67, 83, 120, 0.14);
       }
 
-      .guide-box {
-        margin-top: 25px;
-        padding: 18px 20px;
-        border-radius: 16px;
-        background-color: #f7f9fc;
-        color: #5e6878;
-        font-size: 14px;
-        line-height: 1.8;
+      .place-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-bottom: 14px;
       }
 
-      .guide-box strong {
-        color: #3f4b5d;
+      .place-badge {
+        display: inline-flex;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
       }
 
-      .example-text {
-        color: #6d60ba;
-        font-weight: bold;
+      .region-badge {
+        background: #edf2ff;
+        color: #5269b3;
       }
 
-      @media screen and (max-width: 700px) {
+      .type-badge {
+        background: #f1ecff;
+        color: #765ab0;
+      }
+
+      .environment-badge {
+        background: #ecf8f2;
+        color: #438368;
+      }
+
+      .place-name {
+        margin-bottom: 12px;
+        font-size: 1.2rem;
+        font-weight: 800;
+        line-height: 1.4;
+        color: #2d3a54;
+      }
+
+      .place-info {
+        margin: 0 0 8px;
+        color: #68748a;
+        font-size: 0.9rem;
+        line-height: 1.6;
+      }
+
+      .place-info strong {
+        color: #47536b;
+      }
+
+      .place-link-area {
+        margin-top: auto;
+        padding-top: 16px;
+      }
+
+      .place-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 44px;
+        border: 1px solid #dce3ee;
+        border-radius: 13px;
+        background: #f8f9fc;
+        color: #526078;
+        font-size: 0.9rem;
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      .place-link:hover {
+        background: #eef2ff;
+        color: #4b61aa;
+      }
+
+      .empty-card {
+        padding: 50px 24px;
+        border-radius: 22px;
+        background:
+          rgba(255, 255, 255, 0.9);
+        box-shadow:
+          0 14px 38px
+          rgba(67, 83, 120, 0.09);
+        text-align: center;
+      }
+
+      .empty-card h2 {
+        margin-bottom: 10px;
+        color: #354258;
+      }
+
+      .empty-card p {
+        margin-bottom: 20px;
+        color: #7a8598;
+      }
+
+      @media (
+        max-width: 700px
+      ) {
         .page-wrapper {
-          padding: 40px 15px;
+          padding:
+            22px 14px 40px;
         }
 
-        .hero h1 {
-          font-size: 38px;
+        .top-navigation,
+        .result-toolbar {
+          align-items: stretch;
+          flex-direction: column;
         }
 
-        .hero p {
-          font-size: 16px;
+        .back-button,
+        .download-button {
+          width: 100%;
         }
 
-        .search-card {
-          padding: 25px 20px;
+        .condition-card,
+        .weather-card,
+        .place-card {
+          padding: 18px;
+          border-radius: 18px;
         }
 
-        .form-grid {
+        .place-grid {
           grid-template-columns: 1fr;
         }
 
-        .keyword-group,
-        .search-button {
-          grid-column: 1;
+        .weather-main {
+          grid-template-columns: 1fr;
         }
       }
     </style>
@@ -227,184 +428,364 @@
   <body>
     <main class="page-wrapper">
 
-      <section class="hero">
-
-        <div class="hero-badge">
-          날씨에 맞는 나들이 장소 추천
-        </div>
-
-        <h1>
+      <nav class="top-navigation">
+        <a
+          class="logo-link"
+          href="/"
+        >
           오늘 뭐하지?
+        </a>
+
+        <a
+          class="back-button"
+          href="/"
+        >
+          조건 다시 선택하기
+        </a>
+      </nav>
+
+      <header class="page-header">
+        <h1>
+          나들이 검색 결과
         </h1>
 
         <p>
-          지역과 날짜를 선택하면<br />
-          날씨에 어울리는 장소를 찾아드려요.
+          선택한 조건과 날씨를 바탕으로
+          추천 장소를 정리했습니다.
         </p>
+      </header>
 
+      <section class="condition-card">
+        <div class="condition-title">
+          검색 조건
+        </div>
+
+        <div class="condition-list">
+          <span class="condition-badge">
+            지역:
+            {% if region %}
+              {{ region }}
+            {% else %}
+              전체
+            {% endif %}
+          </span>
+
+          <span class="condition-badge">
+            날짜:
+            {% if selected_date_label %}
+              {{ selected_date_label }}
+            {% else %}
+              선택하지 않음
+            {% endif %}
+          </span>
+
+          <span class="condition-badge">
+            장소 환경:
+            {% if place_type == "weather" %}
+              날씨 추천
+            {% elif place_type %}
+              {{ place_type }}
+            {% else %}
+              전체 환경
+            {% endif %}
+          </span>
+
+          {% if keyword %}
+            <span class="condition-badge">
+              검색어: {{ keyword }}
+            </span>
+          {% endif %}
+        </div>
       </section>
 
-      <section class="search-card">
+      {% if weather_infos %}
+        <section class="weather-section">
 
-        <h2>
-          나들이 장소 찾기
-        </h2>
+          {% for weather_info
+          in weather_infos %}
 
-        <p class="search-description">
-          원하는 조건을 선택하고 검색해 보세요.
-        </p>
+            <article class="weather-card">
+              <div class="weather-header">
+                <h2 class="weather-region">
+                  {{ weather_info.region }} 날씨
+                </h2>
 
-        <form
-          action="/search"
-          method="get"
-          class="form-grid"
-        >
+                <span class="weather-date">
+                  {{ selected_date_label }}
+                </span>
+              </div>
 
-          <div class="form-group">
+              {% if weather_info.weather %}
 
-            <label for="region">
-              지역
-            </label>
+                <div class="weather-main">
+                  <div class="weather-item">
+                    <span>
+                      하늘 상태
+                    </span>
 
-            <select
-              id="region"
-              name="region"
-            >
-              <option value="">
-                전체 지역
-              </option>
+                    <strong>
+                      {{
+                        weather_info.weather.sky
+                      }}
+                    </strong>
+                  </div>
 
-              <option value="서울">
-                서울
-              </option>
+                  <div class="weather-item">
+                    <span>
+                      강수 형태
+                    </span>
 
-              <option value="대구">
-                대구
-              </option>
-            </select>
+                    <strong>
+                      {{
+                        weather_info.weather.precipitation
+                      }}
+                    </strong>
+                  </div>
 
-          </div>
+                  <div class="weather-item">
+                    <span>
+                      강수확률
+                    </span>
 
-          <div class="form-group">
+                    <strong>
+                      {{
+                        weather_info.weather.rain_probability
+                      }}%
+                    </strong>
+                  </div>
 
-            <label for="date">
-              날짜
-            </label>
+                  <div class="weather-item">
+                    <span>
+                      최저 / 최고기온
+                    </span>
 
-            <select
-              id="date"
-              name="date"
-              required
-            >
+                    <strong>
+                      {% if
+                        weather_info.weather.minimum_temperature
+                        is not none
+                      %}
+                        {{
+                          weather_info.weather.minimum_temperature
+                        }}℃
+                      {% else %}
+                        -
+                      {% endif %}
 
-              {% if forecast_dates %}
+                      /
 
-                {% for forecast_date in forecast_dates %}
+                      {% if
+                        weather_info.weather.maximum_temperature
+                        is not none
+                      %}
+                        {{
+                          weather_info.weather.maximum_temperature
+                        }}℃
+                      {% else %}
+                        -
+                      {% endif %}
+                    </strong>
+                  </div>
+                </div>
 
-                  <option value="{{ forecast_date.value }}">
-                    {{ forecast_date.label }}
-                  </option>
-
-                {% endfor %}
+                <p class="recommendation-message">
+                  {{
+                    weather_info.recommendation_message
+                  }}
+                </p>
 
               {% else %}
 
-                <option
-                  value=""
-                  disabled
-                  selected
-                >
-                  날씨 정보를 불러오지 못했습니다
-                </option>
+                <p class="weather-error">
+                  해당 날짜의 날씨 정보를
+                  가져오지 못했습니다.
+                </p>
 
               {% endif %}
+            </article>
 
-            </select>
+          {% endfor %}
 
-          </div>
+        </section>
+      {% endif %}
 
-          <div class="form-group">
+      <div class="result-toolbar">
+        <h2 class="result-count">
+          총 {{ places|length }}개의 장소
+        </h2>
 
-            <label for="place_type">
-              장소 환경
-            </label>
+        <a
+          class="download-button"
+          href="/download?region={{ region|urlencode }}&date={{ selected_date|urlencode }}&place_type={{ place_type|urlencode }}&keyword={{ keyword|urlencode }}"
+        >
+          CSV 다운로드
+        </a>
+      </div>
 
-            <select
-              id="place_type"
-              name="place_type"
-            >
-              <option value="">
-                전체 환경
-              </option>
+      {% if places %}
 
-              <option value="실내">
-                실내
-              </option>
+        <section class="place-grid">
 
-              <option value="실외">
-                실외
-              </option>
+          {% for place in places %}
 
-              <option value="복합">
-                복합
-              </option>
-            </select>
+            <article class="place-card">
+              <div class="place-badges">
+                <span
+                  class="
+                    place-badge
+                    region-badge
+                  "
+                >
+                  {{
+                    place.get(
+                      "region",
+                      ""
+                    )
+                  }}
+                </span>
 
-          </div>
+                {% if
+                  place.get(
+                    "category",
+                    place.get(
+                      "type",
+                      ""
+                    )
+                  )
+                %}
+                  <span
+                    class="
+                      place-badge
+                      type-badge
+                    "
+                  >
+                    {{
+                      place.get(
+                        "category",
+                        place.get(
+                          "type",
+                          ""
+                        )
+                      )
+                    }}
+                  </span>
+                {% endif %}
 
-          <div class="form-group keyword-group">
+                {% if
+                  place.get(
+                    "place_type",
+                    ""
+                  )
+                %}
+                  <span
+                    class="
+                      place-badge
+                      environment-badge
+                    "
+                  >
+                    {{
+                      place.get(
+                        "place_type",
+                        ""
+                      )
+                    }}
+                  </span>
+                {% endif %}
+              </div>
 
-            <label for="keyword">
-              검색어
-            </label>
+              <h2 class="place-name">
+                {{
+                  place.get(
+                    "name",
+                    "이름 없음"
+                  )
+                }}
+              </h2>
 
-            <input
-              type="text"
-              id="keyword"
-              name="keyword"
-              placeholder="장소명, 지역, 환경, 주소, 관광 분류 검색"
-            />
+              {% if
+                place.get(
+                  "address",
+                  ""
+                )
+              %}
+                <p class="place-info">
+                  <strong>
+                    주소
+                  </strong>
 
-          </div>
+                  {{
+                    place.get(
+                      "address",
+                      ""
+                    )
+                  }}
+                </p>
+              {% endif %}
 
-          <div class="search-button">
+              <p class="place-info">
+                <strong>
+                  출처
+                </strong>
 
-            <button type="submit">
-              오늘 갈 곳 찾기
-            </button>
+                {{
+                  place.get(
+                    "source",
+                    place.get(
+                      "site",
+                      "정보 없음"
+                    )
+                  )
+                }}
+              </p>
 
-          </div>
+              {% if
+                place.get(
+                  "link",
+                  ""
+                )
+              %}
+                <div class="place-link-area">
+                  <a
+                    class="place-link"
+                    href="{{
+                      place.get(
+                        'link',
+                        ''
+                      )
+                    }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    상세 정보 보기
+                  </a>
+                </div>
+              {% endif %}
+            </article>
 
-        </form>
+          {% endfor %}
 
-        <div class="guide-box">
+        </section>
 
-          <strong>
-            검색 방법
-          </strong>
+      {% else %}
 
-          <br />
+        <section class="empty-card">
+          <h2>
+            검색 결과가 없습니다
+          </h2>
 
-          검색어를 비워두면 선택한 조건의 모든 장소가 표시됩니다.
+          <p>
+            지역이나 장소 환경을 바꾸거나
+            검색어를 줄여서 다시 검색해 보세요.
+          </p>
 
-          <br />
+          <a
+            class="back-button"
+            href="/"
+          >
+            다시 검색하기
+          </a>
+        </section>
 
-          장소 이름뿐만 아니라 지역, 주소, 관광 분류,
-          장소 환경도 검색할 수 있습니다.
-
-          <br />
-
-          여러 검색어는 공백이나 쉼표로 구분하세요.
-
-          <br />
-
-          <span class="example-text">
-            예: 대구 실내 / 서울 공원 / 달성군, 체험
-          </span>
-
-        </div>
-
-      </section>
+      {% endif %}
 
     </main>
   </body>

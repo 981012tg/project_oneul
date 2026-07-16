@@ -29,9 +29,11 @@ AVAILABLE_REGIONS = [
 ]
 
 
-# 서울과 대구 장소 수집
+# Flask 서버가 시작될 때
+# 서울과 대구 장소를 한 번 수집
 seoul_places = search_seoul()
 daegu_places = search_daegu()
+
 
 places = (
     seoul_places
@@ -54,7 +56,7 @@ def filter_places(
         " "
     )
 
-    # 여러 검색어를 공백 기준으로 나눔
+    # 공백을 기준으로 검색어 분리
     keywords = keyword.lower().split()
 
     for place in places:
@@ -89,7 +91,8 @@ def filter_places(
             ""
         )
 
-        # 장소의 모든 정보를 하나의 문자열로 합침
+        # 장소의 검색 가능한 정보를
+        # 하나의 문자열로 합침
         search_text = (
             f"{place_name} "
             f"{place_region} "
@@ -99,19 +102,23 @@ def filter_places(
             f"{place_source}"
         ).lower()
 
-        # 지역이 빈 문자열이면 전체 지역
+        # 지역을 선택하지 않으면
+        # 모든 지역 허용
         region_match = (
             not region
             or place_region == region
         )
 
-        # 장소 환경이 빈 문자열이면 전체 환경
+        # 날씨 추천은 환경 필터가 아니라
+        # 정렬 기능이므로 모든 환경 허용
         place_type_match = (
             not place_type
+            or place_type == "weather"
             or place_type_value == place_type
         )
 
-        # 검색어가 여러 개이면 모두 포함되는지 확인
+        # 입력한 검색어가 모두
+        # 장소 정보에 포함되는지 확인
         keyword_match = all(
             word in search_text
             for word in keywords
@@ -138,16 +145,18 @@ def get_weather_infos(
     weather_infos = []
 
     if not selected_date:
+
         return weather_infos
 
-    # 특정 지역이면 해당 지역만 조회
+    # 지역을 선택한 경우
     if region:
 
         target_regions = [
             region
         ]
 
-    # 전체 지역이면 모든 도시 조회
+    # 전체 지역을 선택한 경우
+    # 서울과 대구 날씨를 모두 조회
     else:
 
         target_regions = (
@@ -167,11 +176,20 @@ def get_weather_infos(
             )
         )
 
+        recommended_place_types = (
+            get_recommended_place_types(
+                weather
+            )
+        )
+
         weather_infos.append({
             "region": target_region,
             "weather": weather,
             "recommendation_message": (
                 recommendation_message
+            ),
+            "recommended_place_types": (
+                recommended_place_types
             )
         })
 
@@ -187,16 +205,14 @@ def sort_places_by_weather(
 
     for weather_info in weather_infos:
 
-        region = weather_info[
-            "region"
-        ]
+        region = weather_info.get(
+            "region",
+            ""
+        )
 
-        weather = weather_info[
+        weather = weather_info.get(
             "weather"
-        ]
-
-        if weather is None:
-            continue
+        )
 
         recommended_types = (
             get_recommended_place_types(
@@ -218,7 +234,9 @@ def sort_places_by_weather(
             region
         ] = type_order
 
-    def get_sort_value(place):
+    def get_sort_value(
+        place
+    ):
 
         place_region = place.get(
             "region",
@@ -235,11 +253,9 @@ def sort_places_by_weather(
             ""
         )
 
-        type_order = (
-            region_type_orders.get(
-                place_region,
-                {}
-            )
+        type_order = region_type_orders.get(
+            place_region,
+            {}
         )
 
         order_number = type_order.get(
@@ -264,6 +280,7 @@ def get_selected_date_label(
 ):
 
     if not selected_date:
+
         return ""
 
     try:
@@ -277,23 +294,7 @@ def get_selected_date_label(
         return selected_date
 
 
-@app.route("/")
-def home():
-
-    # 날짜 목록은 서울 기준으로 생성
-    # 서울과 대구의 단기예보 날짜 범위는 동일하게 사용
-    forecast_dates = get_forecast_dates(
-        "서울"
-    )
-
-    return render_template(
-        "index.html",
-        forecast_dates=forecast_dates
-    )
-
-
-@app.route("/search")
-def search():
+def get_search_values():
 
     region = request.args.get(
         "region",
@@ -315,6 +316,39 @@ def search():
         ""
     ).strip()
 
+    return (
+        region,
+        selected_date,
+        place_type,
+        keyword
+    )
+
+
+@app.route("/")
+def home():
+
+    # 서울을 기준으로
+    # 오늘, 내일, 모레, 글피 날짜 목록 생성
+    forecast_dates = get_forecast_dates(
+        "서울"
+    )
+
+    return render_template(
+        "index.html",
+        forecast_dates=forecast_dates
+    )
+
+
+@app.route("/search")
+def search():
+
+    (
+        region,
+        selected_date,
+        place_type,
+        keyword
+    ) = get_search_values()
+
     filtered_places = filter_places(
         places,
         region,
@@ -327,8 +361,9 @@ def search():
         selected_date
     )
 
-    # 전체 환경일 때만 날씨 추천 순서 적용
-    if not place_type:
+    # 날씨 추천을 선택했을 때만
+    # 날씨에 적합한 환경 순으로 정렬
+    if place_type == "weather":
 
         filtered_places = (
             sort_places_by_weather(
@@ -360,25 +395,12 @@ def search():
 @app.route("/download")
 def download():
 
-    region = request.args.get(
-        "region",
-        ""
-    ).strip()
-
-    selected_date = request.args.get(
-        "date",
-        ""
-    ).strip()
-
-    place_type = request.args.get(
-        "place_type",
-        ""
-    ).strip()
-
-    keyword = request.args.get(
-        "keyword",
-        ""
-    ).strip()
+    (
+        region,
+        selected_date,
+        place_type,
+        keyword
+    ) = get_search_values()
 
     filtered_places = filter_places(
         places,
@@ -392,7 +414,8 @@ def download():
         selected_date
     )
 
-    if not place_type:
+    # 검색 결과 화면과 동일한 순서로 저장
+    if place_type == "weather":
 
         filtered_places = (
             sort_places_by_weather(
@@ -456,7 +479,8 @@ def download():
         ])
 
     response = make_response(
-        "\ufeff" + output.getvalue()
+        "\ufeff"
+        + output.getvalue()
     )
 
     response.headers[
