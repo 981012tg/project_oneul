@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+
+    <title>오늘 뭐하지?</title>
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"
+    />
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          linear-gradient(
+            135deg,
+            #fff8e7 0%,
+            #eef8ff 50%,
+            #f6efff 100%
+          );
+        color: #27364b;
+      }
+
+      .page-wrapper {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 70px 20px;
+      }
+
+      .hero {
+        margin-bottom: 35px;
+        text-align: center;
+      }
+
+      .hero-badge {
+        display: inline-block;
+        margin-bottom: 15px;
+        padding: 7px 16px;
+        border-radius: 999px;
+        background-color: #ffffff;
+        box-shadow:
+          0 5px 18px
+          rgba(0, 0, 0, 0.08);
+        color: #4b5563;
+        font-size: 14px;
+        font-weight: bold;
+      }
+
+      .hero h1 {
+        margin-bottom: 12px;
+        color: #27364b;
+        font-size: 48px;
+        font-weight: 800;
+        letter-spacing: -2px;
+      }
+
+      .hero p {
+        margin: 0;
+        color: #667085;
+        font-size: 18px;
+        line-height: 1.7;
+      }
+
+      .search-card {
+        padding: 35px;
+        border:
+          1px solid
+          rgba(255, 255, 255, 0.8);
+        border-radius: 24px;
+        background-color:
+          rgba(255, 255, 255, 0.92);
+        box-shadow:
+          0 18px 50px
+          rgba(40, 50, 70, 0.12);
+      }
+
+      .search-card h2 {
+        margin-bottom: 8px;
+        color: #27364b;
+        font-size: 25px;
+      }
+
+      .search-description {
+        margin-bottom: 28px;
+        color: #7a8494;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns:
+          1fr 1fr;
+        gap: 20px;
+      }
+
+      .form-group {
+        margin-bottom: 0;
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: #384252;
+        font-weight: bold;
+      }
+
+      .form-group select,
+      .form-group input {
+        width: 100%;
+        height: 52px;
+        margin-bottom: 0;
+        border:
+          1px solid
+          #d9e0e8;
+        border-radius: 14px;
+        background-color: #ffffff;
+        box-shadow: none;
+      }
+
+      .form-group select:focus,
+      .form-group input:focus {
+        border-color: #6c8cff;
+        box-shadow:
+          0 0 0 3px
+          rgba(108, 140, 255, 0.15);
+      }
+
+      .keyword-group {
+        grid-column: 1 / 3;
+      }
+
+      .search-button {
+        grid-column: 1 / 3;
+        margin-top: 10px;
+      }
+
+      .search-button button {
+        width: 100%;
+        height: 56px;
+        margin: 0;
+        border: none;
+        border-radius: 16px;
+        background:
+          linear-gradient(
+            135deg,
+            #6f8cff,
+            #8d6cf1
+          );
+        box-shadow:
+          0 10px 25px
+          rgba(111, 140, 255, 0.3);
+        color: #ffffff;
+        font-size: 18px;
+        font-weight: bold;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .search-button button:hover {
+        transform:
+          translateY(-2px);
+        box-shadow:
+          0 14px 30px
+          rgba(111, 140, 255, 0.38);
+      }
+
+      .guide-box {
+        margin-top: 25px;
+        padding: 18px 20px;
+        border-radius: 16px;
+        background-color: #f7f9fc;
+        color: #5e6878;
+        font-size: 14px;
+        line-height: 1.8;
+      }
+
+      .guide-box strong {
+        color: #3f4b5d;
+      }
+
+      .example-text {
+        color: #6d60ba;
+        font-weight: bold;
+      }
+
+      @media screen and (max-width: 700px) {
+        .page-wrapper {
+          padding: 40px 15px;
+        }
+
+        .hero h1 {
+          font-size: 38px;
+        }
+
+        .hero p {
+          font-size: 16px;
+        }
+
+        .search-card {
+          padding: 25px 20px;
+        }
+
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .keyword-group,
+        .search-button {
+          grid-column: 1;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <main class="page-wrapper">
+
+      <section class="hero">
+
+        <div class="hero-badge">
+          날씨에 맞는 나들이 장소 추천
+        </div>
+
+        <h1>
+          오늘 뭐하지?
+        </h1>
+
+        <p>
+          지역과 날짜를 선택하면<br />
+          날씨에 어울리는 장소를 찾아드려요.
+        </p>
+
+      </section>
+
+      <section class="search-card">
+
+        <h2>
+          나들이 장소 찾기
+        </h2>
+
+        <p class="search-description">
+          원하는 조건을 선택하고 검색해 보세요.
+        </p>
+
+        <form
+          action="/search"
+          method="get"
+          class="form-grid"
+        >
+
+          <div class="form-group">
+
+            <label for="region">
+              지역
+            </label>
+
+            <select
+              id="region"
+              name="region"
+            >
+              <option value="">
+                전체 지역
+              </option>
+
+              <option value="서울">
+                서울
+              </option>
+
+              <option value="대구">
+                대구
+              </option>
+            </select>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="date">
+              날짜
+            </label>
+
+            <select
+              id="date"
+              name="date"
+              required
+            >
+
+              {% if forecast_dates %}
+
+                {% for forecast_date in forecast_dates %}
+
+                  <option value="{{ forecast_date.value }}">
+                    {{ forecast_date.label }}
+                  </option>
+
+                {% endfor %}
+
+              {% else %}
+
+                <option
+                  value=""
+                  disabled
+                  selected
+                >
+                  날씨 정보를 불러오지 못했습니다
+                </option>
+
+              {% endif %}
+
+            </select>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="place_type">
+              장소 환경
+            </label>
+
+            <select
+              id="place_type"
+              name="place_type"
+            >
+              <option value="">
+                전체 환경
+              </option>
+
+              <option value="실내">
+                실내
+              </option>
+
+              <option value="실외">
+                실외
+              </option>
+
+              <option value="복합">
+                복합
+              </option>
+            </select>
+
+          </div>
+
+          <div class="form-group keyword-group">
+
+            <label for="keyword">
+              검색어
+            </label>
+
+            <input
+              type="text"
+              id="keyword"
+              name="keyword"
+              placeholder="장소명, 지역, 환경, 주소, 관광 분류 검색"
+            />
+
+          </div>
+
+          <div class="search-button">
+
+            <button type="submit">
+              오늘 갈 곳 찾기
+            </button>
+
+          </div>
+
+        </form>
+
+        <div class="guide-box">
+
+          <strong>
+            검색 방법
+          </strong>
+
+          <br />
+
+          검색어를 비워두면 선택한 조건의 모든 장소가 표시됩니다.
+
+          <br />
+
+          장소 이름뿐만 아니라 지역, 주소, 관광 분류,
+          장소 환경도 검색할 수 있습니다.
+
+          <br />
+
+          여러 검색어는 공백이나 쉼표로 구분하세요.
+
+          <br />
+
+          <span class="example-text">
+            예: 대구 실내 / 서울 공원 / 달성군, 체험
+          </span>
+
+        </div>
+
+      </section>
+
+    </main>
+  </body>
+</html>
