@@ -3,12 +3,19 @@ import os
 from datetime import datetime, timedelta
 
 import requests
+from dotenv import load_dotenv
 
 
+# weather.py와 같은 프로젝트 폴더의 .env 파일을 불러옴
+load_dotenv()
+
+
+# .env 또는 Render 환경변수에서 인증키를 가져옴
 SERVICE_KEY = os.getenv(
     "WEATHER_SERVICE_KEY",
     ""
 )
+
 
 WEATHER_URL = (
     "https://apis.data.go.kr/"
@@ -69,6 +76,8 @@ def get_base_date_time():
             base_time[:2]
         )
 
+        # 기상청 발표 직후 바로 조회하면
+        # 데이터가 준비되지 않을 수 있어서 10분 뒤 기준
         base_datetime = now.replace(
             hour=hour,
             minute=10,
@@ -103,13 +112,11 @@ def request_weather_items(
     region="서울"
 ):
 
-    if SERVICE_KEY == (
-        "여기에_기존_API_인증키를_넣으세요"
-    ):
+    if not SERVICE_KEY:
 
         print(
-            "weather.py의 SERVICE_KEY에 "
-            "기상청 API 인증키를 입력하세요."
+            "WEATHER_SERVICE_KEY "
+            "환경변수가 설정되지 않았습니다."
         )
 
         return []
@@ -253,10 +260,7 @@ def group_weather_by_date(
         if not forecast_date:
             continue
 
-        if (
-            forecast_date
-            not in weather_by_date
-        ):
+        if forecast_date not in weather_by_date:
 
             weather_by_date[
                 forecast_date
@@ -326,6 +330,7 @@ def find_value_near_noon(
     for item in values:
 
         if item["time"] == "1200":
+
             return item["value"]
 
     sorted_values = sorted(
@@ -780,6 +785,13 @@ def get_recommendation_message(
 
 
 if __name__ == "__main__":
+
+    # API 키가 읽혔는지만 확인
+    # 실제 키는 출력하지 않음
+    print(
+        "환경변수 확인:",
+        bool(SERVICE_KEY)
+    )
 
     region = "대구"
 
