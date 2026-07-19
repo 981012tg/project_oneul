@@ -20,7 +20,6 @@ app = Flask(__name__)
 
 AVAILABLE_REGIONS = [
     "서울",
-    "부산",
     "대구"
 ]
 
@@ -52,8 +51,6 @@ places_cache_lock = threading.Lock()
 
 def collect_places():
 
-    # 검색할 때만 크롤러 파일을 불러옵니다.
-    from busan_scrapper import search_busan
     from daegu_scrapper import search_daegu
     from seoul_scrapper import search_seoul
 
@@ -63,10 +60,6 @@ def collect_places():
         (
             "서울",
             search_seoul
-        ),
-        (
-            "부산",
-            search_busan
         ),
         (
             "대구",
@@ -96,7 +89,7 @@ def collect_places():
 
             print(
                 f"{region_name} 데이터 수집 실패:",
-                error
+                repr(error)
             )
 
     print(
