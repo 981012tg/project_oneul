@@ -26,45 +26,25 @@ def request_soup(
 
     try:
 
-        response = requests.get(
-            url,
-            params=params,
-            headers=HEADERS,
-            timeout=15
-        )
+        response = requests.get(url, params=params, headers=HEADERS, timeout=15)
 
         response.raise_for_status()
 
     except requests.RequestException as error:
 
-        print(
-            "부산 페이지 요청 실패:",
-            error
-        )
+        print("부산 페이지 요청 실패:", error)
 
         return None
 
-    return BeautifulSoup(
-        response.text,
-        "html.parser"
-    )
+    return BeautifulSoup(response.text, "html.parser")
 
 
-def make_detail_link(
-    uc_seq
-):
+def make_detail_link(uc_seq):
 
-    return (
-        f"{BASE_URL}/index.do"
-        "?menuCd=DOM_000000201001001000"
-        f"&uc_seq={uc_seq}"
-        "&lang_cd=ko"
-    )
+    return (f"{BASE_URL}/index.do?menuCd=DOM_000000201001001000&uc_seq={uc_seq}&lang_cd=ko")
 
 
-def get_busan_address(
-    page_text
-):
+def get_busan_address(page_text):
 
     address_match = re.search(
         r"부산(?:광역시)?\s+"
@@ -83,9 +63,7 @@ def get_busan_address(
     return ""
 
 
-def classify_category(
-    name
-):
+def classify_category(name):
 
     culture_keywords = [
         "박물관",
@@ -228,10 +206,7 @@ def classify_category(
     return "문화"
 
 
-def classify_place_type(
-    name,
-    category
-):
+def classify_place_type(name, category):
 
     indoor_keywords = [
         "박물관",
@@ -346,10 +321,7 @@ def classify_place_type(
 
             return "실외"
 
-    if category in [
-        "자연",
-        "공원"
-    ]:
+    if category in ["자연", "공원"]:
 
         return "실외"
 
@@ -360,22 +332,13 @@ def classify_place_type(
     return "복합"
 
 
-def get_detail_title(
-    soup,
-    default_name
-):
+def get_detail_title(soup, default_name):
 
-    og_title = soup.find(
-        "meta",
-        property="og:title"
-    )
+    og_title = soup.find("meta", property="og:title")
 
     if og_title is not None:
 
-        title = og_title.get(
-            "content",
-            ""
-        ).strip()
+        title = og_title.get("content", "").strip()
 
         ignored_titles = [
             "",
@@ -408,18 +371,13 @@ def get_detail_title(
 
     for selector in title_selectors:
 
-        title_tag = soup.select_one(
-            selector
-        )
+        title_tag = soup.select_one(selector)
 
         if title_tag is None:
 
             continue
 
-        title = title_tag.get_text(
-            " ",
-            strip=True
-        )
+        title = title_tag.get_text(" ", strip=True)
 
         if not title:
 
@@ -434,25 +392,15 @@ def get_detail_title(
     return default_name
 
 
-def get_busan_detail(
-    detail_link,
-    default_name
-):
+def get_busan_detail(detail_link, default_name):
 
-    soup = request_soup(
-        detail_link
-    )
+    soup = request_soup(detail_link)
 
     if soup is None:
 
-        category = classify_category(
-            default_name
-        )
+        category = classify_category(default_name)
 
-        place_type = classify_place_type(
-            default_name,
-            category
-        )
+        place_type = classify_place_type(default_name, category)
 
         return {
             "name": default_name,
@@ -461,28 +409,15 @@ def get_busan_detail(
             "place_type": place_type
         }
 
-    page_text = soup.get_text(
-        " ",
-        strip=True
-    )
+    page_text = soup.get_text(" ", strip=True)
 
-    name = get_detail_title(
-        soup,
-        default_name
-    )
+    name = get_detail_title(soup, default_name)
 
-    address = get_busan_address(
-        page_text
-    )
+    address = get_busan_address(page_text)
 
-    category = classify_category(
-        name
-    )
+    category = classify_category(name)
 
-    place_type = classify_place_type(
-        name,
-        category
-    )
+    place_type = classify_place_type(name, category)
 
     return {
         "name": name,
@@ -492,9 +427,7 @@ def get_busan_detail(
     }
 
 
-def get_list_page_links(
-    page_num
-):
+def get_list_page_links(page_num):
 
     params = {
         "menuCd": (
@@ -521,38 +454,25 @@ def get_list_page_links(
     place_links = []
     seen_ids = set()
 
-    links = soup.find_all(
-        "a",
-        href=True
-    )
+    links = soup.find_all("a", href=True)
 
     for link in links:
 
-        href = link.get(
-            "href",
-            ""
-        )
+        href = link.get("href", "")
 
-        uc_seq_match = re.search(
-            r"[?&]uc_seq=(\d+)",
-            href
-        )
+        uc_seq_match = re.search(r"[?&]uc_seq=(\d+)", href)
 
         if uc_seq_match is None:
 
             continue
 
-        uc_seq = uc_seq_match.group(
-            1
-        )
+        uc_seq = uc_seq_match.group(1)
 
         if uc_seq in seen_ids:
 
             continue
 
-        texts = list(
-            link.stripped_strings
-        )
+        texts = list(link.stripped_strings)
 
         if not texts:
 
@@ -568,13 +488,9 @@ def get_list_page_links(
 
             continue
 
-        detail_link = make_detail_link(
-            uc_seq
-        )
+        detail_link = make_detail_link(uc_seq)
 
-        seen_ids.add(
-            uc_seq
-        )
+        seen_ids.add(uc_seq)
 
         place_links.append({
             "uc_seq": uc_seq,
@@ -585,90 +501,57 @@ def get_list_page_links(
     return place_links
 
 
-def remove_duplicates(
-    places
-):
+def remove_duplicates(places):
 
     unique_places = []
     seen_links = set()
 
     for place in places:
 
-        link = place.get(
-            "link",
-            ""
-        )
+        link = place.get("link", "")
 
         if link in seen_links:
 
             continue
 
-        seen_links.add(
-            link
-        )
+        seen_links.add(link)
 
-        unique_places.append(
-            place
-        )
+        unique_places.append(place)
 
     return unique_places
 
 
-def search_busan(
-    page=14
-):
+def search_busan(page=14):
 
     places = []
     seen_ids = set()
 
-    for page_num in range(
-        1,
-        page + 1
-    ):
+    for page_num in range(1, page + 1):
 
-        list_places = get_list_page_links(
-            page_num
-        )
+        list_places = get_list_page_links(page_num)
 
         page_added_count = 0
 
         for list_place in list_places:
 
-            uc_seq = list_place[
-                "uc_seq"
-            ]
+            uc_seq = list_place["uc_seq"]
 
             if uc_seq in seen_ids:
 
                 continue
 
-            detail_link = list_place[
-                "link"
-            ]
+            detail_link = list_place["link"]
 
-            default_name = list_place[
-                "name"
-            ]
+            default_name = list_place["name"]
 
-            detail = get_busan_detail(
-                detail_link,
-                default_name
-            )
+            detail = get_busan_detail(detail_link, default_name)
 
             places.append({
-                "name": detail[
-                    "name"
-                ],
+                "name": detail["name"],
                 "region": "부산",
-                "category": detail[
-                    "category"
-                ],
-                "place_type": detail[
-                    "place_type"
-                ],
-                "address": detail[
-                    "address"
-                ],
+                "category": detail["category"],
+                "place_type": detail["place_type"],
+                "address": detail["address"],
                 "image_url": "",
                 "link": detail_link,
                 "source": "Visit Busan",
@@ -677,34 +560,21 @@ def search_busan(
                 "end_date": ""
             })
 
-            seen_ids.add(
-                uc_seq
-            )
+            seen_ids.add(uc_seq)
 
             page_added_count += 1
 
-            time.sleep(
-                0.1
-            )
+            time.sleep(0.1)
 
-        print(
-            f"부산 명소 "
-            f"{page_num}페이지 수집 완료: "
-            f"{page_added_count}개 추가, "
-            f"현재까지 {len(places)}개"
-        )
+        print(f"부산 명소 {page_num}페이지 수집 완료")
 
         if not list_places:
 
             break
 
-        time.sleep(
-            0.1
-        )
+        time.sleep(0.1)
 
-    places = remove_duplicates(
-        places
-    )
+    places = remove_duplicates(places)
 
     print(
         f"부산 전체 수집 완료: "

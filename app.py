@@ -108,69 +108,33 @@ def collect_places():
 places = collect_places()
 
 
-def filter_places(
-    places,
-    region,
-    selected_date,
-    place_type,
-    keyword
-):
+def filter_places(places, region, selected_date, place_type, keyword):
 
     filtered_places = []
 
-    keyword = keyword.replace(
-        ",",
-        " "
-    )
+    keyword = keyword.replace(",", " ")
 
     keywords = keyword.lower().split()
 
     for place in places:
 
-        place_name = place.get(
-            "name",
-            ""
-        )
+        place_name = place.get("name", "")
 
-        place_region = place.get(
-            "region",
-            ""
-        )
+        place_region = place.get("region", "")
 
-        place_category = place.get(
-            "category",
-            ""
-        )
+        place_category = place.get("category", "")
 
-        place_type_value = place.get(
-            "place_type",
-            ""
-        )
+        place_type_value = place.get("place_type", "")
 
-        place_address = place.get(
-            "address",
-            ""
-        )
+        place_address = place.get("address", "")
 
-        place_source = place.get(
-            "source",
-            ""
-        )
+        place_source = place.get("source", "")
 
-        content_type = place.get(
-            "content_type",
-            "place"
-        )
+        content_type = place.get("content_type", "place")
 
-        start_date = place.get(
-            "start_date",
-            ""
-        )
+        start_date = place.get("start_date", "")
 
-        end_date = place.get(
-            "end_date",
-            ""
-        )
+        end_date = place.get("end_date", "")
 
         search_text = (
             f"{place_name} "
@@ -225,10 +189,7 @@ def filter_places(
     return filtered_places
 
 
-def get_weather_infos(
-    region,
-    selected_date
-):
+def get_weather_infos(region, selected_date):
 
     weather_infos = []
 
@@ -241,42 +202,24 @@ def get_weather_infos(
         ]
 
     else:
-        target_regions = (
-            AVAILABLE_REGIONS
-        )
+        target_regions = (AVAILABLE_REGIONS)
 
     for target_region in target_regions:
 
         try:
-            weather = get_weather(
-                target_region,
-                selected_date
-            )
+            weather = get_weather(target_region, selected_date)
 
-            recommendation_message = (
-                get_recommendation_message(
-                    weather
-                )
-            )
+            recommendation_message = (get_recommendation_message(weather))
 
-            recommended_place_types = (
-                get_recommended_place_types(
-                    weather
-                )
-            )
+            recommended_place_types = (get_recommended_place_types(weather))
 
         except Exception as error:
 
-            print(
-                f"{target_region} 날씨 조회 실패:",
-                error
-            )
+            print(f"{target_region} 날씨 조회 실패:", error)
 
             weather = None
 
-            recommendation_message = (
-                "날씨 정보를 가져오지 못했습니다."
-            )
+            recommendation_message = ("날씨 정보를 가져오지 못했습니다.")
 
             recommended_place_types = [
                 "실내",
@@ -298,26 +241,15 @@ def get_weather_infos(
     return weather_infos
 
 
-def sort_places_by_weather(
-    filtered_places,
-    weather_infos
-):
+def sort_places_by_weather(filtered_places, weather_infos):
 
     region_type_orders = {}
 
     for weather_info in weather_infos:
 
-        region = weather_info.get(
-            "region",
-            ""
-        )
+        region = weather_info.get("region", "")
 
-        recommended_types = (
-            weather_info.get(
-                "recommended_place_types",
-                []
-            )
-        )
+        recommended_types = (weather_info.get("recommended_place_types", []))
 
         type_order = {}
 
@@ -333,58 +265,30 @@ def sort_places_by_weather(
             region
         ] = type_order
 
-    def get_sort_value(
-        place
-    ):
+    def get_sort_value(place):
 
-        place_region = place.get(
-            "region",
-            ""
-        )
+        place_region = place.get("region", "")
 
-        current_place_type = place.get(
-            "place_type",
-            ""
-        )
+        current_place_type = place.get("place_type", "")
 
-        place_name = place.get(
-            "name",
-            ""
-        )
+        place_name = place.get("name", "")
 
-        type_order = region_type_orders.get(
-            place_region,
-            {}
-        )
+        type_order = region_type_orders.get(place_region, {})
 
-        order_number = type_order.get(
-            current_place_type,
-            99
-        )
+        order_number = type_order.get(current_place_type, 99)
 
-        return (
-            place_region,
-            order_number,
-            place_name
-        )
+        return (place_region, order_number, place_name)
 
-    return sorted(
-        filtered_places,
-        key=get_sort_value
-    )
+    return sorted(filtered_places, key=get_sort_value)
 
 
-def get_selected_date_label(
-    selected_date
-):
+def get_selected_date_label(selected_date):
 
     if not selected_date:
         return ""
 
     try:
-        return format_date_label(
-            selected_date
-        )
+        return format_date_label(selected_date)
 
     except ValueError:
         return selected_date
@@ -392,41 +296,20 @@ def get_selected_date_label(
 
 def get_search_values():
 
-    region = request.args.get(
-        "region",
-        ""
-    ).strip()
+    region = request.args.get("region", "").strip()
 
-    selected_date = request.args.get(
-        "date",
-        ""
-    ).strip()
+    selected_date = request.args.get("date", "").strip()
 
-    place_type = request.args.get(
-        "place_type",
-        ""
-    ).strip()
+    place_type = request.args.get("place_type", "").strip()
 
-    keyword = request.args.get(
-        "keyword",
-        ""
-    ).strip()
+    keyword = request.args.get("keyword", "").strip()
 
-    return (
-        region,
-        selected_date,
-        place_type,
-        keyword
-    )
+    return (region, selected_date, place_type, keyword)
 
 
-def is_allowed_busan_image(
-    image_url
-):
+def is_allowed_busan_image(image_url):
 
-    parsed_url = urlparse(
-        image_url
-    )
+    parsed_url = urlparse(image_url)
 
     if parsed_url.scheme not in [
         "http",
@@ -434,10 +317,7 @@ def is_allowed_busan_image(
     ]:
         return False
 
-    hostname = (
-        parsed_url.hostname
-        or ""
-    ).lower()
+    hostname = (parsed_url.hostname or "").lower()
 
     allowed = (
         hostname == "visitbusan.net"
@@ -452,30 +332,20 @@ def is_allowed_busan_image(
 @app.route("/")
 def home():
 
-    forecast_dates = get_forecast_dates(
-        "서울"
-    )
+    forecast_dates = get_forecast_dates("서울")
 
-    return render_template(
-        "index.html",
-        forecast_dates=forecast_dates
-    )
+    return render_template("index.html", forecast_dates=forecast_dates)
 
 
 @app.route("/busan-image")
 def busan_image():
 
-    image_url = request.args.get(
-        "url",
-        ""
-    ).strip()
+    image_url = request.args.get("url", "").strip()
 
     if not image_url:
         abort(404)
 
-    if not is_allowed_busan_image(
-        image_url
-    ):
+    if not is_allowed_busan_image(image_url):
         abort(403)
 
     lower_url = image_url.lower()
@@ -496,37 +366,19 @@ def busan_image():
             abort(404)
 
     try:
-        image_response = requests.get(
-            image_url,
-            headers=IMAGE_HEADERS,
-            timeout=20
-        )
+        image_response = requests.get(image_url, headers=IMAGE_HEADERS, timeout=20)
 
         image_response.raise_for_status()
 
     except requests.RequestException:
         abort(404)
 
-    content_type = (
-        image_response.headers.get(
-            "Content-Type",
-            ""
-        )
-        .split(";")[0]
-        .strip()
-        .lower()
-    )
+    content_type = (image_response.headers.get("Content-Type", "").split(";")[0].strip().lower())
 
-    if not content_type.startswith(
-        "image/"
-    ):
+    if not content_type.startswith("image/"):
         abort(404)
 
-    # 지나치게 작은 아이콘이나
-    # 오류 이미지 제외
-    if len(
-        image_response.content
-    ) < 2000:
+    if len(image_response.content) < 2000:
         abort(404)
 
     return Response(
@@ -550,33 +402,15 @@ def search():
         keyword
     ) = get_search_values()
 
-    filtered_places = filter_places(
-        places,
-        region,
-        selected_date,
-        place_type,
-        keyword
-    )
+    filtered_places = filter_places(places, region, selected_date, place_type, keyword)
 
-    weather_infos = get_weather_infos(
-        region,
-        selected_date
-    )
+    weather_infos = get_weather_infos(region, selected_date)
 
     if place_type == "weather":
 
-        filtered_places = (
-            sort_places_by_weather(
-                filtered_places,
-                weather_infos
-            )
-        )
+        filtered_places = (sort_places_by_weather(filtered_places, weather_infos))
 
-    selected_date_label = (
-        get_selected_date_label(
-            selected_date
-        )
-    )
+    selected_date_label = (get_selected_date_label(selected_date))
 
     return render_template(
         "search.html",
@@ -602,33 +436,17 @@ def download():
         keyword
     ) = get_search_values()
 
-    filtered_places = filter_places(
-        places,
-        region,
-        selected_date,
-        place_type,
-        keyword
-    )
+    filtered_places = filter_places(places, region, selected_date, place_type, keyword)
 
-    weather_infos = get_weather_infos(
-        region,
-        selected_date
-    )
+    weather_infos = get_weather_infos(region, selected_date)
 
     if place_type == "weather":
 
-        filtered_places = (
-            sort_places_by_weather(
-                filtered_places,
-                weather_infos
-            )
-        )
+        filtered_places = (sort_places_by_weather(filtered_places, weather_infos))
 
     output = io.StringIO()
 
-    writer = csv.writer(
-        output
-    )
+    writer = csv.writer(output)
 
     writer.writerow([
         "번호",
@@ -644,10 +462,7 @@ def download():
         "상세 링크"
     ])
 
-    for number, place in enumerate(
-        filtered_places,
-        start=1
-    ):
+    for number, place in enumerate(filtered_places, start=1):
 
         writer.writerow([
             number,
@@ -693,10 +508,7 @@ def download():
             )
         ])
 
-    response = make_response(
-        "\ufeff"
-        + output.getvalue()
-    )
+    response = make_response("\ufeff" + output.getvalue())
 
     response.headers[
         "Content-Disposition"

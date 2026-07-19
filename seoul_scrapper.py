@@ -19,10 +19,7 @@ HEADERS = {
 }
 
 
-def classify_place_type(
-    name,
-    category
-):
+def classify_place_type(name, category):
 
     if category == "축제·행사":
 
@@ -121,67 +118,45 @@ def classify_place_type(
         "공예촌"
     ]
 
-    text = (
-        f"{name} "
-        f"{category}"
-    )
+    text = (f"{name} {category}")
 
     for keyword in indoor_keywords:
 
         if keyword in text:
             return "실내"
+        
+    for keyword in outdoor_keywords:
+        
+        if keyword in text:
+            return "실외" 
+        
+    if category == "자연·경관":
+        return "실외"
 
     for keyword in complex_keywords:
 
         if keyword in text:
             return "복합"
 
-    for keyword in outdoor_keywords:
-
-        if keyword in text:
-            return "실외"
-
-    if category == "자연·경관":
-        return "실외"
-
+   
     return "복합"
 
 
-def make_absolute_link(
-    href
-):
+def make_absolute_link(href):
 
-    if href.startswith(
-        "http"
-    ):
+    if href.startswith("http"):
         return href
 
-    if href.startswith(
-        "/"
-    ):
-        return (
-            BASE_URL
-            + href
-        )
+    if href.startswith("/"):
+        return (BASE_URL + href)
 
-    return (
-        BASE_URL
-        + "/"
-        + href
-    )
+    return (BASE_URL + "/" + href)
 
 
-def request_soup(
-    url
-):
+def request_soup(url):
 
     try:
-
-        response = requests.get(
-            url,
-            headers=HEADERS,
-            timeout=10
-        )
+        response = requests.get(url, headers=HEADERS, timeout=10)
 
     except requests.RequestException:
 
@@ -190,44 +165,27 @@ def request_soup(
     if response.status_code != 200:
         return None
 
-    return BeautifulSoup(
-        response.text,
-        "html.parser"
-    )
+    return BeautifulSoup(response.text, "html.parser")
 
 
-def get_image_url(
-    soup
-):
+def get_image_url(soup):
 
-    image_tag = soup.find(
-        "meta",
-        property="og:image"
-    )
+    image_tag = soup.find("meta", property="og:image")
 
     if image_tag is None:
         return ""
 
-    image_url = image_tag.get(
-        "content",
-        ""
-    ).strip()
+    image_url = image_tag.get("content", "").strip()
 
     if not image_url:
         return ""
 
-    return make_absolute_link(
-        image_url
-    )
+    return make_absolute_link(image_url)
 
 
-def get_seoul_detail(
-    detail_link
-):
+def get_seoul_detail(detail_link):
 
-    soup = request_soup(
-        detail_link
-    )
+    soup = request_soup(detail_link)
 
     if soup is None:
 
@@ -236,16 +194,9 @@ def get_seoul_detail(
             "image_url": ""
         }
 
-    page_text = soup.get_text(
-        " ",
-        strip=True
-    )
+    page_text = soup.get_text(" ", strip=True)
 
-    address_match = re.search(
-        r"서울(?:특별시)?\s+"
-        r"[가-힣]+구",
-        page_text
-    )
+    address_match = re.search(r"서울(?:특별시)?\s+" r"[가-힣]+구", page_text)
 
     if address_match:
 
@@ -255,9 +206,7 @@ def get_seoul_detail(
 
         address = ""
 
-    image_url = get_image_url(
-        soup
-    )
+    image_url = get_image_url(soup)
 
     return {
         "address": address,
@@ -265,28 +214,16 @@ def get_seoul_detail(
     }
 
 
-def search_seoul_category(
-    path,
-    category,
-    page
-):
+def search_seoul_category(path, category, page):
 
     places = []
     seen_links = set()
 
-    for page_num in range(
-        1,
-        page + 1
-    ):
+    for page_num in range(1, page + 1):
 
-        url = (
-            f"{BASE_URL}/{path}"
-            f"?curPage={page_num}"
-        )
+        url = f"{BASE_URL}/{path}?curPage={page_num}"
 
-        soup = request_soup(
-            url
-        )
+        soup = request_soup(url)
 
         if soup is None:
             continue
@@ -302,26 +239,17 @@ def search_seoul_category(
 
         for link in links:
 
-            href = link.get(
-                "href",
-                ""
-            )
+            href = link.get("href", "")
 
             if not href:
                 continue
 
-            detail_link = (
-                make_absolute_link(
-                    href
-                )
-            )
+            detail_link = (make_absolute_link(href))
 
             if detail_link in seen_links:
                 continue
 
-            texts = list(
-                link.stripped_strings
-            )
+            texts = list(link.stripped_strings)
 
             if not texts:
                 continue
@@ -331,26 +259,17 @@ def search_seoul_category(
             if not name:
                 continue
 
-            seen_links.add(
-                detail_link
-            )
+            seen_links.add(detail_link)
 
-            detail = get_seoul_detail(
-                detail_link
-            )
+            detail = get_seoul_detail(detail_link)
 
-            address = detail[
-                "address"
-            ]
+            address = detail["address"]
 
-            image_url = detail[
-                "image_url"
-            ]
+            image_url = detail["image_url"]
 
             place_type = (
                 classify_place_type(
-                    name,
-                    category
+                    name, category
                 )
             )
 
@@ -372,22 +291,14 @@ def search_seoul_category(
                 0.1
             )
 
-        print(
-            f"{category} "
-            f"{page_num}페이지 수집 완료: "
-            f"현재까지 {len(places)}개"
-        )
+        print(f"{category} {page_num}페이지 수집 완료: ")
 
-        time.sleep(
-            0.1
-        )
+        time.sleep(0.1)
 
     return places
 
 
-def convert_date(
-    date_text
-):
+def convert_date(date_text):
 
     date_match = re.search(
         r"(\d{4})[.\-/]\s*"
@@ -399,32 +310,16 @@ def convert_date(
     if date_match is None:
         return ""
 
-    year = date_match.group(
-        1
-    )
+    year = date_match.group(1)
 
-    month = date_match.group(
-        2
-    ).zfill(
-        2
-    )
+    month = date_match.group(2).zfill(2)
 
-    day = date_match.group(
-        3
-    ).zfill(
-        2
-    )
+    day = date_match.group(3).zfill(2)
 
-    return (
-        f"{year}"
-        f"{month}"
-        f"{day}"
-    )
+    return f"{year}{month}{day}"
 
 
-def get_festival_period(
-    page_text
-):
+def get_festival_period(page_text):
 
     period_match = re.search(
         r"행사\s*기간\s*:?\s*"
@@ -478,28 +373,15 @@ def get_festival_period(
     )
 
 
-def get_festival_name(
-    soup,
-    link
-):
+def get_festival_name(soup, link):
 
-    og_title = soup.find(
-        "meta",
-        property="og:title"
-    )
+    og_title = soup.find("meta", property="og:title")
 
     if og_title is not None:
 
-        title = og_title.get(
-            "content",
-            ""
-        ).strip()
+        title = og_title.get("content", "").strip()
 
-        if (
-            title
-            and title.lower()
-            != "visitseoul.net"
-        ):
+        if (title and title.lower() != "visitseoul.net"):
             return title
 
     title_selectors = [
@@ -515,17 +397,12 @@ def get_festival_name(
 
     for selector in title_selectors:
 
-        title_tag = soup.select_one(
-            selector
-        )
+        title_tag = soup.select_one(selector)
 
         if title_tag is None:
             continue
 
-        title = title_tag.get_text(
-            " ",
-            strip=True
-        )
+        title = title_tag.get_text(" ", strip=True)
 
         if not title:
             continue
@@ -549,10 +426,7 @@ def get_festival_name(
 
     if html_title is not None:
 
-        title = html_title.get_text(
-            " ",
-            strip=True
-        )
+        title = html_title.get_text(" ", strip=True)
 
         remove_texts = [
             "visitseoul.net",
@@ -563,21 +437,14 @@ def get_festival_name(
 
         for remove_text in remove_texts:
 
-            title = title.replace(
-                remove_text,
-                ""
-            )
+            title = title.replace(remove_text, "")
 
-        title = title.strip(
-            " |-"
-        )
+        title = title.strip(" |-")
 
         if title:
             return title
 
-    texts = list(
-        link.stripped_strings
-    )
+    texts = list(link.stripped_strings)
 
     ignored_texts = [
         "상세보기",
@@ -607,14 +474,9 @@ def get_festival_name(
     return ""
 
 
-def get_seoul_festival_detail(
-    detail_link,
-    list_link
-):
+def get_seoul_festival_detail(detail_link, list_link):
 
-    soup = request_soup(
-        detail_link
-    )
+    soup = request_soup(detail_link)
 
     if soup is None:
 
@@ -626,27 +488,13 @@ def get_seoul_festival_detail(
             "image_url": ""
         }
 
-    page_text = soup.get_text(
-        " ",
-        strip=True
-    )
+    page_text = soup.get_text(" ", strip=True)
 
-    name = get_festival_name(
-        soup,
-        list_link
-    )
+    name = get_festival_name(soup, list_link)
 
-    start_date, end_date = (
-        get_festival_period(
-            page_text
-        )
-    )
+    start_date, end_date = (get_festival_period(page_text))
 
-    address_match = re.search(
-        r"서울(?:특별시)?\s+"
-        r"[가-힣]+구",
-        page_text
-    )
+    address_match = re.search(r"서울(?:특별시)?\s+"r"[가-힣]+구", page_text)
 
     if address_match:
 
@@ -656,9 +504,7 @@ def get_seoul_festival_detail(
 
         address = ""
 
-    image_url = get_image_url(
-        soup
-    )
+    image_url = get_image_url(soup)
 
     return {
         "name": name,
@@ -669,103 +515,59 @@ def get_seoul_festival_detail(
     }
 
 
-def search_seoul_festivals(
-    page=10
-):
+def search_seoul_festivals(page=10):
 
     festivals = []
     seen_links = set()
 
-    for page_num in range(
-        1,
-        page + 1
-    ):
+    for page_num in range(1, page + 1):
 
-        url = (
-            f"{BASE_URL}/events"
-            f"?curPage={page_num}"
-        )
+        url = f"{BASE_URL}/events?curPage={page_num}"
 
-        soup = request_soup(
-            url
-        )
+        soup = request_soup(url)
 
         if soup is None:
             continue
 
-        links = soup.find_all(
-            "a",
-            href=True
-        )
+        links = soup.find_all("a", href=True)
 
         for link in links:
 
-            href = link.get(
-                "href",
-                ""
-            )
+            href = link.get("href", "")
 
-            is_festival_link = (
-                "/events/" in href
-                and "/KOP" in href
-            )
+            is_festival_link = ("/events/" in href and "/KOP" in href)
 
             if not is_festival_link:
                 continue
 
-            detail_link = (
-                make_absolute_link(
-                    href
-                )
-            )
+            detail_link = (make_absolute_link(href))
 
             if detail_link in seen_links:
                 continue
 
-            seen_links.add(
-                detail_link
-            )
+            seen_links.add(detail_link)
 
-            festival_detail = (
-                get_seoul_festival_detail(
-                    detail_link,
-                    link
-                )
-            )
+            festival_detail = (get_seoul_festival_detail(detail_link, link))
 
-            name = festival_detail[
-                "name"
-            ]
+            name = festival_detail["name"]
 
-            start_date = festival_detail[
-                "start_date"
-            ]
+            start_date = festival_detail["start_date"]
 
-            end_date = festival_detail[
-                "end_date"
-            ]
+            end_date = festival_detail["end_date"]
 
-            address = festival_detail[
-                "address"
-            ]
+            address = festival_detail["address"]
 
-            image_url = festival_detail[
-                "image_url"
-            ]
+            image_url = festival_detail["image_url"]
 
             if not name:
                 continue
 
-            if (
-                not start_date
-                or not end_date
-            ):
+            if not start_date or not end_date:
                 continue
 
             place_type = (
                 classify_place_type(
-                    name,
-                    "축제·행사"
+                    name, "축제·행사"
                 )
             )
 
@@ -790,7 +592,6 @@ def search_seoul_festivals(
         print(
             f"축제·행사 "
             f"{page_num}페이지 수집 완료: "
-            f"현재까지 {len(festivals)}개"
         )
 
         time.sleep(
@@ -800,47 +601,32 @@ def search_seoul_festivals(
     return festivals
 
 
-def get_place_id(
-    link
-):
+def get_place_id(link):
 
-    id_match = re.search(
-        r"/(KOP[^/?]+)",
-        link
-    )
+    id_match = re.search(r"/(KOP[^/?]+)", link)
 
     if id_match:
 
-        return id_match.group(
-            1
-        )
+        return id_match.group(1)
 
     return link
 
 
-def remove_duplicates(
-    places
-):
+def remove_duplicates(places):
 
     unique_places = []
     seen_ids = set()
 
     for place in places:
 
-        place_id = get_place_id(
-            place["link"]
-        )
+        place_id = get_place_id(place["link"])
 
         if place_id in seen_ids:
             continue
 
-        seen_ids.add(
-            place_id
-        )
+        seen_ids.add(place_id)
 
-        unique_places.append(
-            place
-        )
+        unique_places.append(place)
 
     return unique_places
 

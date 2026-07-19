@@ -15,10 +15,7 @@ load_dotenv()
 
 
 # .env 또는 Render 환경변수에서 API 키 가져오기
-SERVICE_KEY = os.getenv(
-    "WEATHER_SERVICE_KEY",
-    ""
-)
+SERVICE_KEY = os.getenv("WEATHER_SERVICE_KEY", "")
 
 
 WEATHER_URL = (
@@ -101,8 +98,6 @@ def get_base_date_time():
             base_time[:2]
         )
 
-        # 발표 직후에는 데이터가 아직 없을 수 있으므로
-        # 발표 시각에서 15분이 지난 자료만 사용
         available_datetime = now.replace(
             hour=hour,
             minute=15,
@@ -116,8 +111,7 @@ def get_base_date_time():
                 base_time
             )
 
-    # 오늘 발표된 자료가 있으면
-    # 가장 최근 발표 자료 사용
+
     if available_times:
 
         return (
@@ -125,8 +119,6 @@ def get_base_date_time():
             available_times[-1]
         )
 
-    # 새벽 2시 15분 전이면
-    # 전날 23시 발표 자료 사용
     yesterday = now - timedelta(
         days=1
     )
@@ -372,7 +364,6 @@ def find_value_near_noon(
 
         return ""
 
-    # 정오 자료가 있으면 정오 자료 사용
     for item in values:
 
         if item.get(
@@ -384,8 +375,6 @@ def find_value_near_noon(
                 ""
             )
 
-    # 정오 자료가 없으면
-    # 정오와 가장 가까운 시간 사용
     try:
 
         sorted_values = sorted(
@@ -565,7 +554,7 @@ def get_weather_forecasts(
 
     today = get_korea_now().date()
 
-    # 오늘, 내일, 모레, 글피 날짜
+   
     target_dates = []
 
     for day_number in range(4):
@@ -590,7 +579,6 @@ def get_weather_forecasts(
 
             continue
 
-        # 기온·하늘·강수 정보가 하나도 없으면 제외
         if (
             not weather_data["TMP"]
             and not weather_data["TMN"]
@@ -747,7 +735,7 @@ def get_recommended_place_types(
         "maximum_temperature"
     )
 
-    # 비 또는 눈이 오는 날
+  
     if precipitation != "없음":
 
         return [
@@ -756,7 +744,7 @@ def get_recommended_place_types(
             "실외"
         ]
 
-    # 강수확률이 높은 날
+
     if rain_probability >= 50:
 
         return [
@@ -765,7 +753,7 @@ def get_recommended_place_types(
             "실외"
         ]
 
-    # 너무 더운 날
+
     if (
         maximum_temperature is not None
         and maximum_temperature >= 30
@@ -777,7 +765,7 @@ def get_recommended_place_types(
             "실외"
         ]
 
-    # 너무 추운 날
+
     if (
         minimum_temperature is not None
         and minimum_temperature <= 0
@@ -789,7 +777,7 @@ def get_recommended_place_types(
             "실외"
         ]
 
-    # 날씨가 무난하면 실외 우선
+   
     return [
         "실외",
         "복합",
