@@ -746,7 +746,7 @@ def remove_duplicates(places):
     return unique_places
 
 
-def search_daegu(max_page=30):
+def search_daegu(max_page=20):
 
     places = []
     previous_names = set()

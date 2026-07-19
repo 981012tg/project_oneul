@@ -521,7 +521,7 @@ def remove_duplicates(places):
     return unique_places
 
 
-def search_busan(page=14):
+def search_busan(page=10):
 
     places = []
     seen_ids = set()
@@ -587,7 +587,7 @@ def search_busan(page=14):
 if __name__ == "__main__":
 
     busan_places = search_busan(
-        page=14
+        page=10
     )
 
     for place in busan_places:
