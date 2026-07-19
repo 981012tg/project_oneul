@@ -16,6 +16,10 @@
     />
 
     <style>
+      * {
+        box-sizing: border-box;
+      }
+
       body {
         min-height: 100vh;
         margin: 0;
@@ -48,7 +52,6 @@
         color: #25344f;
         font-size: 1.45rem;
         font-weight: 800;
-        letter-spacing: -0.05em;
         text-decoration: none;
       }
 
@@ -61,16 +64,15 @@
         padding: 9px 16px;
         border: 1px solid #dce3ee;
         border-radius: 12px;
-        background: rgba(
-          255,
-          255,
-          255,
-          0.88
-        );
+        background: white;
         color: #45536b;
         font-size: 0.92rem;
         font-weight: 700;
         text-decoration: none;
+      }
+
+      .back-button:hover {
+        background: #f7f8fb;
       }
 
       .page-header {
@@ -79,14 +81,13 @@
 
       .page-header h1 {
         margin-bottom: 10px;
+        color: #25344f;
         font-size: clamp(
           2rem,
           5vw,
           3.2rem
         );
         font-weight: 800;
-        letter-spacing: -0.06em;
-        color: #25344f;
       }
 
       .page-header p {
@@ -97,21 +98,27 @@
       .condition-card {
         margin-bottom: 22px;
         padding: 22px;
-        border: 1px solid
-          rgba(255, 255, 255, 0.9);
         border-radius: 22px;
-        background:
-          rgba(255, 255, 255, 0.86);
+        background: rgba(
+          255,
+          255,
+          255,
+          0.9
+        );
         box-shadow:
           0 14px 40px
-          rgba(67, 83, 120, 0.1);
+          rgba(
+            67,
+            83,
+            120,
+            0.1
+          );
       }
 
       .condition-title {
         margin-bottom: 14px;
-        font-size: 1.05rem;
+        color: #2d3a54;
         font-weight: 800;
-        color: #33415a;
       }
 
       .condition-list {
@@ -122,8 +129,6 @@
 
       .condition-badge {
         display: inline-flex;
-        align-items: center;
-        min-height: 38px;
         padding: 8px 13px;
         border-radius: 999px;
         background: #f1f4fa;
@@ -137,7 +142,10 @@
         grid-template-columns:
           repeat(
             auto-fit,
-            minmax(260px, 1fr)
+            minmax(
+              260px,
+              1fr
+            )
           );
         gap: 16px;
         margin-bottom: 24px;
@@ -146,29 +154,31 @@
       .weather-card {
         margin: 0;
         padding: 22px;
-        border: 1px solid
-          rgba(255, 255, 255, 0.9);
+        border: 0;
         border-radius: 22px;
-        background:
-          rgba(255, 255, 255, 0.9);
+        background: white;
         box-shadow:
           0 14px 40px
-          rgba(67, 83, 120, 0.1);
+          rgba(
+            67,
+            83,
+            120,
+            0.1
+          );
       }
 
       .weather-header {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
-        gap: 14px;
+        gap: 12px;
         margin-bottom: 16px;
       }
 
       .weather-region {
         margin: 0;
-        font-size: 1.25rem;
-        font-weight: 800;
-        color: #2f3e59;
+        color: #2d3a54;
+        font-size: 1.2rem;
       }
 
       .weather-date {
@@ -179,9 +189,12 @@
       .weather-main {
         display: grid;
         grid-template-columns:
-          repeat(2, minmax(0, 1fr));
+          repeat(
+            2,
+            1fr
+          );
         gap: 10px;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
       }
 
       .weather-item {
@@ -198,23 +211,17 @@
       }
 
       .weather-item strong {
-        color: #34415a;
-        font-size: 0.96rem;
+        color: #3b4861;
+        font-size: 0.95rem;
       }
 
       .recommendation-message {
         margin: 0;
-        padding: 13px 14px;
+        padding: 13px;
         border-radius: 14px;
         background: #eef2ff;
-        color: #4e5c86;
+        color: #53669d;
         font-size: 0.9rem;
-        line-height: 1.6;
-      }
-
-      .weather-error {
-        margin: 0;
-        color: #7c8799;
         line-height: 1.6;
       }
 
@@ -228,9 +235,8 @@
 
       .result-count {
         margin: 0;
-        color: #34415a;
+        color: #2d3a54;
         font-size: 1.15rem;
-        font-weight: 800;
       }
 
       .download-button {
@@ -240,7 +246,6 @@
         min-height: 44px;
         margin: 0;
         padding: 10px 17px;
-        border: none;
         border-radius: 13px;
         background:
           linear-gradient(
@@ -249,12 +254,13 @@
             #7d63db
           );
         color: white;
-        font-size: 0.92rem;
         font-weight: 700;
         text-decoration: none;
-        box-shadow:
-          0 10px 22px
-          rgba(88, 118, 242, 0.2);
+      }
+
+      .download-button:hover {
+        color: white;
+        opacity: 0.9;
       }
 
       .place-grid {
@@ -262,7 +268,10 @@
         grid-template-columns:
           repeat(
             auto-fill,
-            minmax(290px, 1fr)
+            minmax(
+              290px,
+              1fr
+            )
           );
         gap: 18px;
       }
@@ -273,24 +282,68 @@
         min-height: 100%;
         margin: 0;
         padding: 22px;
-        border: 1px solid
-          rgba(255, 255, 255, 0.9);
+        overflow: hidden;
+        border: 0;
         border-radius: 22px;
-        background:
-          rgba(255, 255, 255, 0.9);
+        background: white;
         box-shadow:
           0 14px 38px
-          rgba(67, 83, 120, 0.09);
-        transition:
-          transform 0.2s ease,
-          box-shadow 0.2s ease;
+          rgba(
+            67,
+            83,
+            120,
+            0.09
+          );
       }
 
-      .place-card:hover {
-        transform: translateY(-3px);
-        box-shadow:
-          0 18px 44px
-          rgba(67, 83, 120, 0.14);
+      .festival-card {
+        border: 1px solid #f1d8b8;
+      }
+
+      .place-image-wrapper {
+        position: relative;
+        width: calc(
+          100% + 44px
+        );
+        height: 190px;
+        margin:
+          -22px
+          -22px
+          20px;
+        overflow: hidden;
+        background:
+          linear-gradient(
+            135deg,
+            #f4f5f8,
+            #e4e7ed
+          );
+      }
+
+      .place-image {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .place-image-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        color: #8a94a5;
+        font-size: 0.9rem;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .placeholder-icon {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 2rem;
+        opacity: 0.7;
       }
 
       .place-badges {
@@ -301,7 +354,6 @@
       }
 
       .place-badge {
-        display: inline-flex;
         padding: 6px 10px;
         border-radius: 999px;
         font-size: 0.76rem;
@@ -313,7 +365,7 @@
         color: #5269b3;
       }
 
-      .type-badge {
+      .category-badge {
         background: #f1ecff;
         color: #765ab0;
       }
@@ -323,12 +375,17 @@
         color: #438368;
       }
 
+      .festival-badge {
+        background: #fff0d8;
+        color: #a66a19;
+      }
+
       .place-name {
         margin-bottom: 12px;
+        color: #2d3a54;
         font-size: 1.2rem;
         font-weight: 800;
         line-height: 1.4;
-        color: #2d3a54;
       }
 
       .place-info {
@@ -339,7 +396,18 @@
       }
 
       .place-info strong {
-        color: #47536b;
+        margin-right: 5px;
+        color: #42506a;
+      }
+
+      .festival-period {
+        margin-bottom: 12px;
+        padding: 12px;
+        border-radius: 14px;
+        background: #fff7e8;
+        color: #8b641f;
+        font-size: 0.9rem;
+        line-height: 1.6;
       }
 
       .place-link-area {
@@ -348,7 +416,7 @@
       }
 
       .place-link {
-        display: inline-flex;
+        display: flex;
         align-items: center;
         justify-content: center;
         width: 100%;
@@ -357,43 +425,43 @@
         border-radius: 13px;
         background: #f8f9fc;
         color: #526078;
-        font-size: 0.9rem;
         font-weight: 700;
         text-decoration: none;
       }
 
       .place-link:hover {
-        background: #eef2ff;
-        color: #4b61aa;
+        background: #edf1f8;
       }
 
       .empty-card {
         padding: 50px 24px;
         border-radius: 22px;
-        background:
-          rgba(255, 255, 255, 0.9);
+        background: white;
+        text-align: center;
         box-shadow:
           0 14px 38px
-          rgba(67, 83, 120, 0.09);
-        text-align: center;
+          rgba(
+            67,
+            83,
+            120,
+            0.09
+          );
       }
 
       .empty-card h2 {
-        margin-bottom: 10px;
-        color: #354258;
+        margin-bottom: 12px;
+        color: #2d3a54;
       }
 
       .empty-card p {
-        margin-bottom: 20px;
-        color: #7a8598;
+        color: #758095;
       }
 
       @media (
         max-width: 700px
       ) {
         .page-wrapper {
-          padding:
-            22px 14px 40px;
+          padding: 22px 14px 40px;
         }
 
         .top-navigation,
@@ -402,16 +470,9 @@
           flex-direction: column;
         }
 
-        .back-button,
+        .top-navigation .back-button,
         .download-button {
           width: 100%;
-        }
-
-        .condition-card,
-        .weather-card,
-        .place-card {
-          padding: 18px;
-          border-radius: 18px;
         }
 
         .place-grid {
@@ -451,7 +512,7 @@
 
         <p>
           선택한 조건과 날씨를 바탕으로
-          추천 장소를 정리했습니다.
+          장소를 정리했습니다.
         </p>
       </header>
 
@@ -461,51 +522,62 @@
         </div>
 
         <div class="condition-list">
+
           <span class="condition-badge">
             지역:
-            {% if region %}
-              {{ region }}
-            {% else %}
-              전체
-            {% endif %}
+            {{ region if region else "전체" }}
           </span>
 
           <span class="condition-badge">
             날짜:
-            {% if selected_date_label %}
-              {{ selected_date_label }}
-            {% else %}
-              선택하지 않음
-            {% endif %}
+
+            {{
+              selected_date_label
+              if selected_date_label
+              else "선택하지 않음"
+            }}
           </span>
 
           <span class="condition-badge">
             장소 환경:
+
             {% if place_type == "weather" %}
+
               날씨 추천
+
             {% elif place_type %}
+
               {{ place_type }}
+
             {% else %}
+
               전체 환경
+
             {% endif %}
           </span>
 
           {% if keyword %}
+
             <span class="condition-badge">
-              검색어: {{ keyword }}
+              검색어:
+              {{ keyword }}
             </span>
+
           {% endif %}
+
         </div>
       </section>
 
       {% if weather_infos %}
+
         <section class="weather-section">
 
-          {% for weather_info
-          in weather_infos %}
+          {% for weather_info in weather_infos %}
 
             <article class="weather-card">
+
               <div class="weather-header">
+
                 <h2 class="weather-region">
                   {{ weather_info.region }} 날씨
                 </h2>
@@ -513,11 +585,13 @@
                 <span class="weather-date">
                   {{ selected_date_label }}
                 </span>
+
               </div>
 
               {% if weather_info.weather %}
 
                 <div class="weather-main">
+
                   <div class="weather-item">
                     <span>
                       하늘 상태
@@ -525,7 +599,10 @@
 
                     <strong>
                       {{
-                        weather_info.weather.sky
+                        weather_info.weather.get(
+                          "sky",
+                          "정보 없음"
+                        )
                       }}
                     </strong>
                   </div>
@@ -537,7 +614,10 @@
 
                     <strong>
                       {{
-                        weather_info.weather.precipitation
+                        weather_info.weather.get(
+                          "precipitation",
+                          "없음"
+                        )
                       }}
                     </strong>
                   </div>
@@ -549,7 +629,10 @@
 
                     <strong>
                       {{
-                        weather_info.weather.rain_probability
+                        weather_info.weather.get(
+                          "rain_probability",
+                          "-"
+                        )
                       }}%
                     </strong>
                   </div>
@@ -560,31 +643,22 @@
                     </span>
 
                     <strong>
-                      {% if
-                        weather_info.weather.minimum_temperature
-                        is not none
-                      %}
-                        {{
-                          weather_info.weather.minimum_temperature
-                        }}℃
-                      {% else %}
-                        -
-                      {% endif %}
-
+                      {{
+                        weather_info.weather.get(
+                          "minimum_temperature",
+                          "-"
+                        )
+                      }}℃
                       /
-
-                      {% if
-                        weather_info.weather.maximum_temperature
-                        is not none
-                      %}
-                        {{
-                          weather_info.weather.maximum_temperature
-                        }}℃
-                      {% else %}
-                        -
-                      {% endif %}
+                      {{
+                        weather_info.weather.get(
+                          "maximum_temperature",
+                          "-"
+                        )
+                      }}℃
                     </strong>
                   </div>
+
                 </div>
 
                 <p class="recommendation-message">
@@ -595,22 +669,24 @@
 
               {% else %}
 
-                <p class="weather-error">
-                  해당 날짜의 날씨 정보를
-                  가져오지 못했습니다.
+                <p class="recommendation-message">
+                  날씨 정보를 가져오지 못했습니다.
                 </p>
 
               {% endif %}
+
             </article>
 
           {% endfor %}
 
         </section>
+
       {% endif %}
 
       <div class="result-toolbar">
+
         <h2 class="result-count">
-          총 {{ places|length }}개의 장소
+          총 {{ places|length }}개의 검색 결과
         </h2>
 
         <a
@@ -619,6 +695,7 @@
         >
           CSV 다운로드
         </a>
+
       </div>
 
       {% if places %}
@@ -627,69 +704,140 @@
 
           {% for place in places %}
 
-            <article class="place-card">
+            <article
+              class="
+                place-card
+
+                {% if
+                  place.get(
+                    'content_type',
+                    ''
+                  ) == 'festival'
+                %}
+
+                  festival-card
+
+                {% endif %}
+              "
+            >
+
+              <div class="place-image-wrapper">
+
+                {% if place.get("image_url", "") %}
+
+                  <img
+                    class="place-image"
+                    src="{{
+                      place.get(
+                        'image_url',
+                        ''
+                      )
+                    }}"
+                    alt="{{
+                      place.get(
+                        'name',
+                        '장소 이미지'
+                      )
+                    }}"
+                    loading="lazy"
+                    onerror="
+                      this.style.display='none';
+                      this.nextElementSibling.style.display='flex';
+                    "
+                  />
+
+                  <div
+                    class="place-image-placeholder"
+                    style="display: none;"
+                  >
+                    <span class="placeholder-icon">
+                      🖼
+                    </span>
+
+                    이미지 없음
+                  </div>
+
+                {% else %}
+
+                  <div class="place-image-placeholder">
+
+                    <span class="placeholder-icon">
+                      🖼
+                    </span>
+
+                    {% if place.get("region", "") == "부산" %}
+
+                      부산은 이미지 없이 제공합니다
+
+                    {% else %}
+
+                      이미지 없음
+
+                    {% endif %}
+
+                  </div>
+
+                {% endif %}
+
+              </div>
+
               <div class="place-badges">
+
                 <span
                   class="
                     place-badge
                     region-badge
                   "
                 >
+                  {{ place.get("region", "") }}
+                </span>
+
+                <span
+                  class="
+                    place-badge
+                    category-badge
+                  "
+                >
                   {{
                     place.get(
-                      "region",
-                      ""
+                      "category",
+                      "분류 없음"
+                    )
+                  }}
+                </span>
+
+                <span
+                  class="
+                    place-badge
+                    environment-badge
+                  "
+                >
+                  {{
+                    place.get(
+                      "place_type",
+                      "환경 없음"
                     )
                   }}
                 </span>
 
                 {% if
                   place.get(
-                    "category",
-                    place.get(
-                      "type",
-                      ""
-                    )
-                  )
+                    "content_type",
+                    ""
+                  ) == "festival"
                 %}
+
                   <span
                     class="
                       place-badge
-                      type-badge
+                      festival-badge
                     "
                   >
-                    {{
-                      place.get(
-                        "category",
-                        place.get(
-                          "type",
-                          ""
-                        )
-                      )
-                    }}
+                    행사
                   </span>
+
                 {% endif %}
 
-                {% if
-                  place.get(
-                    "place_type",
-                    ""
-                  )
-                %}
-                  <span
-                    class="
-                      place-badge
-                      environment-badge
-                    "
-                  >
-                    {{
-                      place.get(
-                        "place_type",
-                        ""
-                      )
-                    }}
-                  </span>
-                {% endif %}
               </div>
 
               <h2 class="place-name">
@@ -703,11 +851,43 @@
 
               {% if
                 place.get(
-                  "address",
+                  "content_type",
                   ""
-                )
+                ) == "festival"
               %}
+
+                <div class="festival-period">
+
+                  <strong>
+                    행사 기간
+                  </strong>
+
+                  <br />
+
+                  {{
+                    place.get(
+                      "start_date",
+                      ""
+                    )
+                  }}
+
+                  ~
+
+                  {{
+                    place.get(
+                      "end_date",
+                      ""
+                    )
+                  }}
+
+                </div>
+
+              {% endif %}
+
+              {% if place.get("address", "") %}
+
                 <p class="place-info">
+
                   <strong>
                     주소
                   </strong>
@@ -718,10 +898,13 @@
                       ""
                     )
                   }}
+
                 </p>
+
               {% endif %}
 
               <p class="place-info">
+
                 <strong>
                   출처
                 </strong>
@@ -729,21 +912,16 @@
                 {{
                   place.get(
                     "source",
-                    place.get(
-                      "site",
-                      "정보 없음"
-                    )
+                    "정보 없음"
                   )
                 }}
+
               </p>
 
-              {% if
-                place.get(
-                  "link",
-                  ""
-                )
-              %}
-                <div class="place-link-area">
+              <div class="place-link-area">
+
+                {% if place.get("link", "") %}
+
                   <a
                     class="place-link"
                     href="{{
@@ -757,8 +935,11 @@
                   >
                     상세 정보 보기
                   </a>
-                </div>
-              {% endif %}
+
+                {% endif %}
+
+              </div>
+
             </article>
 
           {% endfor %}
@@ -768,13 +949,14 @@
       {% else %}
 
         <section class="empty-card">
+
           <h2>
             검색 결과가 없습니다
           </h2>
 
           <p>
-            지역이나 장소 환경을 바꾸거나
-            검색어를 줄여서 다시 검색해 보세요.
+            지역, 날짜, 장소 환경 또는
+            검색어를 변경해 보세요.
           </p>
 
           <a
@@ -783,6 +965,7 @@
           >
             다시 검색하기
           </a>
+
         </section>
 
       {% endif %}

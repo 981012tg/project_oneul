@@ -1,13 +1,19 @@
 import csv
 import io
+from urllib.parse import urlparse
+
+import requests
 
 from flask import (
     Flask,
+    Response,
+    abort,
     make_response,
     render_template,
     request
 )
 
+from busan_scrapper import search_busan
 from daegu_scrapper import search_daegu
 from seoul_scrapper import search_seoul
 
@@ -25,38 +31,98 @@ app = Flask(__name__)
 
 AVAILABLE_REGIONS = [
     "서울",
+    "부산",
     "대구"
 ]
 
 
-# Flask 서버가 시작될 때
-# 서울과 대구 장소를 한 번 수집
-seoul_places = search_seoul()
-daegu_places = search_daegu()
+IMAGE_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 "
+        "(Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 "
+        "(KHTML, like Gecko) "
+        "Chrome/150.0.0.0 Safari/537.36"
+    ),
+    "Accept": (
+        "image/avif,"
+        "image/webp,"
+        "image/apng,"
+        "image/svg+xml,"
+        "image/*,"
+        "*/*;q=0.8"
+    ),
+    "Accept-Language": "ko-KR,ko;q=0.9",
+    "Referer": "https://www.visitbusan.net/"
+}
 
 
-places = (
-    seoul_places
-    + daegu_places
-)
+def collect_places():
+
+    all_places = []
+
+    scrapers = [
+        (
+            "서울",
+            search_seoul
+        ),
+        (
+            "부산",
+            search_busan
+        ),
+        (
+            "대구",
+            search_daegu
+        )
+    ]
+
+    for region_name, scraper in scrapers:
+
+        try:
+            region_places = scraper()
+
+            all_places.extend(
+                region_places
+            )
+
+            print(
+                f"{region_name} 데이터 연결 완료: "
+                f"{len(region_places)}개"
+            )
+
+        except Exception as error:
+
+            print(
+                f"{region_name} 데이터 수집 실패:",
+                error
+            )
+
+    print(
+        f"전체 데이터 개수: "
+        f"{len(all_places)}개"
+    )
+
+    return all_places
+
+
+places = collect_places()
 
 
 def filter_places(
     places,
     region,
+    selected_date,
     place_type,
     keyword
 ):
 
     filtered_places = []
 
-    # 쉼표를 공백으로 변경
     keyword = keyword.replace(
         ",",
         " "
     )
 
-    # 공백을 기준으로 검색어 분리
     keywords = keyword.lower().split()
 
     for place in places:
@@ -91,45 +157,67 @@ def filter_places(
             ""
         )
 
-        # 장소의 검색 가능한 정보를
-        # 하나의 문자열로 합침
+        content_type = place.get(
+            "content_type",
+            "place"
+        )
+
+        start_date = place.get(
+            "start_date",
+            ""
+        )
+
+        end_date = place.get(
+            "end_date",
+            ""
+        )
+
         search_text = (
             f"{place_name} "
             f"{place_region} "
             f"{place_category} "
             f"{place_type_value} "
             f"{place_address} "
-            f"{place_source}"
+            f"{place_source} "
+            f"{start_date} "
+            f"{end_date}"
         ).lower()
 
-        # 지역을 선택하지 않으면
-        # 모든 지역 허용
         region_match = (
             not region
             or place_region == region
         )
 
-        # 날씨 추천은 환경 필터가 아니라
-        # 정렬 기능이므로 모든 환경 허용
         place_type_match = (
             not place_type
             or place_type == "weather"
             or place_type_value == place_type
         )
 
-        # 입력한 검색어가 모두
-        # 장소 정보에 포함되는지 확인
         keyword_match = all(
             word in search_text
             for word in keywords
         )
 
+        date_match = True
+
+        if content_type == "festival":
+
+            date_match = (
+                bool(selected_date)
+                and bool(start_date)
+                and bool(end_date)
+                and start_date
+                <= selected_date
+                <= end_date
+            )
+
         if (
             region_match
             and place_type_match
             and keyword_match
+            and date_match
         ):
-
             filtered_places.append(
                 place
             )
@@ -145,42 +233,56 @@ def get_weather_infos(
     weather_infos = []
 
     if not selected_date:
-
         return weather_infos
 
-    # 지역을 선택한 경우
     if region:
-
         target_regions = [
             region
         ]
 
-    # 전체 지역을 선택한 경우
-    # 서울과 대구 날씨를 모두 조회
     else:
-
         target_regions = (
             AVAILABLE_REGIONS
         )
 
     for target_region in target_regions:
 
-        weather = get_weather(
-            target_region,
-            selected_date
-        )
-
-        recommendation_message = (
-            get_recommendation_message(
-                weather
+        try:
+            weather = get_weather(
+                target_region,
+                selected_date
             )
-        )
 
-        recommended_place_types = (
-            get_recommended_place_types(
-                weather
+            recommendation_message = (
+                get_recommendation_message(
+                    weather
+                )
             )
-        )
+
+            recommended_place_types = (
+                get_recommended_place_types(
+                    weather
+                )
+            )
+
+        except Exception as error:
+
+            print(
+                f"{target_region} 날씨 조회 실패:",
+                error
+            )
+
+            weather = None
+
+            recommendation_message = (
+                "날씨 정보를 가져오지 못했습니다."
+            )
+
+            recommended_place_types = [
+                "실내",
+                "복합",
+                "실외"
+            ]
 
         weather_infos.append({
             "region": target_region,
@@ -210,24 +312,21 @@ def sort_places_by_weather(
             ""
         )
 
-        weather = weather_info.get(
-            "weather"
-        )
-
         recommended_types = (
-            get_recommended_place_types(
-                weather
+            weather_info.get(
+                "recommended_place_types",
+                []
             )
         )
 
         type_order = {}
 
-        for index, place_type in enumerate(
+        for index, recommended_type in enumerate(
             recommended_types
         ):
 
             type_order[
-                place_type
+                recommended_type
             ] = index
 
         region_type_orders[
@@ -243,7 +342,7 @@ def sort_places_by_weather(
             ""
         )
 
-        place_type = place.get(
+        current_place_type = place.get(
             "place_type",
             ""
         )
@@ -259,7 +358,7 @@ def sort_places_by_weather(
         )
 
         order_number = type_order.get(
-            place_type,
+            current_place_type,
             99
         )
 
@@ -280,17 +379,14 @@ def get_selected_date_label(
 ):
 
     if not selected_date:
-
         return ""
 
     try:
-
         return format_date_label(
             selected_date
         )
 
     except ValueError:
-
         return selected_date
 
 
@@ -324,11 +420,38 @@ def get_search_values():
     )
 
 
+def is_allowed_busan_image(
+    image_url
+):
+
+    parsed_url = urlparse(
+        image_url
+    )
+
+    if parsed_url.scheme not in [
+        "http",
+        "https"
+    ]:
+        return False
+
+    hostname = (
+        parsed_url.hostname
+        or ""
+    ).lower()
+
+    allowed = (
+        hostname == "visitbusan.net"
+        or hostname.endswith(
+            ".visitbusan.net"
+        )
+    )
+
+    return allowed
+
+
 @app.route("/")
 def home():
 
-    # 서울을 기준으로
-    # 오늘, 내일, 모레, 글피 날짜 목록 생성
     forecast_dates = get_forecast_dates(
         "서울"
     )
@@ -336,6 +459,84 @@ def home():
     return render_template(
         "index.html",
         forecast_dates=forecast_dates
+    )
+
+
+@app.route("/busan-image")
+def busan_image():
+
+    image_url = request.args.get(
+        "url",
+        ""
+    ).strip()
+
+    if not image_url:
+        abort(404)
+
+    if not is_allowed_busan_image(
+        image_url
+    ):
+        abort(403)
+
+    lower_url = image_url.lower()
+
+    excluded_images = [
+        "top_bg_error",
+        "error.gif",
+        "bg_error",
+        "placeholder",
+        "loading",
+        "noimage",
+        "no_image"
+    ]
+
+    for excluded_image in excluded_images:
+
+        if excluded_image in lower_url:
+            abort(404)
+
+    try:
+        image_response = requests.get(
+            image_url,
+            headers=IMAGE_HEADERS,
+            timeout=20
+        )
+
+        image_response.raise_for_status()
+
+    except requests.RequestException:
+        abort(404)
+
+    content_type = (
+        image_response.headers.get(
+            "Content-Type",
+            ""
+        )
+        .split(";")[0]
+        .strip()
+        .lower()
+    )
+
+    if not content_type.startswith(
+        "image/"
+    ):
+        abort(404)
+
+    # 지나치게 작은 아이콘이나
+    # 오류 이미지 제외
+    if len(
+        image_response.content
+    ) < 2000:
+        abort(404)
+
+    return Response(
+        image_response.content,
+        content_type=content_type,
+        headers={
+            "Cache-Control": (
+                "public, max-age=86400"
+            )
+        }
     )
 
 
@@ -352,6 +553,7 @@ def search():
     filtered_places = filter_places(
         places,
         region,
+        selected_date,
         place_type,
         keyword
     )
@@ -361,8 +563,6 @@ def search():
         selected_date
     )
 
-    # 날씨 추천을 선택했을 때만
-    # 날씨에 적합한 환경 순으로 정렬
     if place_type == "weather":
 
         filtered_places = (
@@ -405,6 +605,7 @@ def download():
     filtered_places = filter_places(
         places,
         region,
+        selected_date,
         place_type,
         keyword
     )
@@ -414,7 +615,6 @@ def download():
         selected_date
     )
 
-    # 검색 결과 화면과 동일한 순서로 저장
     if place_type == "weather":
 
         filtered_places = (
@@ -437,8 +637,11 @@ def download():
         "주소",
         "관광 분류",
         "장소 환경",
+        "행사 시작일",
+        "행사 종료일",
         "출처",
-        "링크"
+        "이미지 주소",
+        "상세 링크"
     ])
 
     for number, place in enumerate(
@@ -469,7 +672,19 @@ def download():
                 ""
             ),
             place.get(
+                "start_date",
+                ""
+            ),
+            place.get(
+                "end_date",
+                ""
+            ),
+            place.get(
                 "source",
+                ""
+            ),
+            place.get(
+                "image_url",
                 ""
             ),
             place.get(

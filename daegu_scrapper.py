@@ -1,5 +1,6 @@
 import re
 import time
+from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -10,6 +11,17 @@ BASE_URL = "https://tour.daegu.go.kr"
 LIST_URL = (
     "https://tour.daegu.go.kr/index.do"
 )
+
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 "
+        "(Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 "
+        "(KHTML, like Gecko) "
+        "Chrome/150.0.0.0 Safari/537.36"
+    )
+}
 
 
 def clean_text(text):
@@ -53,11 +65,152 @@ def clean_address(address):
                 stop_word
             )[0]
 
-    address = clean_text(
+    return clean_text(
         address
     )
 
-    return address
+
+def make_image_link(image_url):
+
+    if not image_url:
+        return ""
+
+    image_url = image_url.strip()
+
+    if not image_url:
+        return ""
+
+    return urljoin(
+        BASE_URL,
+        image_url
+    )
+
+
+def is_valid_image(image_url):
+
+    if not image_url:
+        return False
+
+    lower_url = image_url.lower()
+
+    excluded_words = [
+        "logo",
+        "icon",
+        "button",
+        "btn_",
+        "loading",
+        "noimage",
+        "no_image",
+        "common",
+        "footer",
+        "header"
+    ]
+
+    for word in excluded_words:
+
+        if word in lower_url:
+            return False
+
+    return True
+
+
+def find_image_url(container):
+
+    image_attributes = [
+        "src",
+        "data-src",
+        "data-original",
+        "data-lazy-src",
+        "data-url"
+    ]
+
+    images = container.find_all(
+        "img"
+    )
+
+    for image in images:
+
+        for attribute in image_attributes:
+
+            image_url = image.get(
+                attribute,
+                ""
+            ).strip()
+
+            if not is_valid_image(
+                image_url
+            ):
+                continue
+
+            return make_image_link(
+                image_url
+            )
+
+        srcset = image.get(
+            "srcset",
+            ""
+        ).strip()
+
+        if srcset:
+
+            first_image = (
+                srcset.split(",")[0]
+                .strip()
+                .split(" ")[0]
+            )
+
+            if is_valid_image(
+                first_image
+            ):
+
+                return make_image_link(
+                    first_image
+                )
+
+    styled_tags = container.find_all(
+        style=re.compile(
+            r"background(?:-image)?\s*:"
+        )
+    )
+
+    if container.get(
+        "style"
+    ):
+
+        styled_tags.insert(
+            0,
+            container
+        )
+
+    for tag in styled_tags:
+
+        style = tag.get(
+            "style",
+            ""
+        )
+
+        image_match = re.search(
+            r"url\(\s*['\"]?([^'\")]+)",
+            style
+        )
+
+        if image_match is None:
+            continue
+
+        image_url = image_match.group(
+            1
+        ).strip()
+
+        if not is_valid_image(
+            image_url
+        ):
+            continue
+
+        return make_image_link(
+            image_url
+        )
+
+    return ""
 
 
 def classify_category(
@@ -262,19 +415,15 @@ def classify_place_type(
             return "실외"
 
     if category == "자연/공원":
-
         return "실외"
 
     if category == "쇼핑/거리":
-
         return "실외"
 
     if category == "역사유적":
-
         return "복합"
 
     if category == "테마/체험":
-
         return "복합"
 
     return "실내"
@@ -287,12 +436,6 @@ def find_detail_link(container):
         href=True
     )
 
-    excluded_links = [
-        "javascript:",
-        "#",
-        "tour.daegu.go.kr/index.do"
-    ]
-
     for link in links:
 
         href = link.get(
@@ -303,18 +446,12 @@ def find_detail_link(container):
         if not href:
             continue
 
-        skip_link = False
+        if href.startswith(
+            "javascript:"
+        ):
+            continue
 
-        for excluded_link in excluded_links:
-
-            if href.startswith(
-                excluded_link
-            ):
-
-                skip_link = True
-                break
-
-        if skip_link:
+        if href == "#":
             continue
 
         if href.startswith("//"):
@@ -330,17 +467,28 @@ def find_detail_link(container):
 
         if href.startswith("/"):
 
-            return (
-                BASE_URL
-                + href
+            return urljoin(
+                BASE_URL,
+                href
             )
 
-    return LIST_URL + "?menu_id=00002943"
+        if (
+            "index.do" in href
+            or "menu_id=" in href
+        ):
+
+            return urljoin(
+                LIST_URL,
+                href
+            )
+
+    return (
+        LIST_URL
+        + "?menu_id=00002943"
+    )
 
 
-def find_name(
-    container
-):
+def find_name(container):
 
     heading_tags = [
         "h2",
@@ -356,24 +504,25 @@ def find_name(
             tag_name
         )
 
-        if tag is not None:
+        if tag is None:
+            continue
 
-            name = clean_text(
-                tag.get_text(
-                    " ",
-                    strip=True
-                )
+        name = clean_text(
+            tag.get_text(
+                " ",
+                strip=True
             )
+        )
 
-            if (
-                name
-                and name not in [
-                    "썸네일형 보기",
-                    "리스트형 보기"
-                ]
-            ):
+        if (
+            name
+            and name not in [
+                "썸네일형 보기",
+                "리스트형 보기"
+            ]
+        ):
 
-                return name
+            return name
 
     image = container.find(
         "img",
@@ -390,15 +539,12 @@ def find_name(
         )
 
         if name:
-
             return name
 
     return ""
 
 
-def find_description(
-    container
-):
+def find_description(container):
 
     paragraphs = container.find_all(
         "p"
@@ -437,9 +583,7 @@ def find_description(
     return ""
 
 
-def find_address(
-    container
-):
+def find_address(container):
 
     texts = list(
         container.stripped_strings
@@ -455,10 +599,14 @@ def find_address(
 
         if text == "주소":
 
-            if index + 1 < len(texts):
+            if index + 1 < len(
+                texts
+            ):
 
                 return clean_address(
-                    texts[index + 1]
+                    texts[
+                        index + 1
+                    ]
                 )
 
         if text.startswith(
@@ -477,23 +625,10 @@ def find_address(
     )
 
     address_match = re.search(
-        r"주소\s*"
-        r"(대구광역시\s+.*?)"
-        r"(?=문의처|전화번호|홈페이지|$)",
-        full_text
-    )
-
-    if address_match:
-
-        return clean_address(
-            address_match.group(1)
-        )
-
-    address_match = re.search(
         r"대구광역시\s+"
-        r"(?:중구|동구|서구|남구|북구|수성구|달서구|달성군|군위군)"
-        r"\s+"
-        r"[가-힣0-9·\-\(\)\s로길읍면동산]+",
+        r"(?:중구|동구|서구|남구|북구|"
+        r"수성구|달서구|달성군|군위군)"
+        r"(?:\s+[가-힣0-9·\-\(\)\s로길읍면동산]+)?",
         full_text
     )
 
@@ -532,7 +667,6 @@ def find_official_category(
         )
 
         if value in category_values:
-
             return value
 
     class_names = container.get(
@@ -547,22 +681,21 @@ def find_official_category(
     for category in category_values:
 
         if category in class_text:
-
             return category
 
     return ""
 
 
-def get_place_containers(
-    soup
-):
+def get_place_containers(soup):
 
     containers = []
 
     address_texts = soup.find_all(
         string=lambda text: (
             text
-            and clean_text(text).startswith(
+            and clean_text(
+                text
+            ).startswith(
                 "주소"
             )
         )
@@ -570,9 +703,9 @@ def get_place_containers(
 
     for address_text in address_texts:
 
-        parent = address_text.parent
-
-        container = parent
+        container = (
+            address_text.parent
+        )
 
         while container is not None:
 
@@ -580,7 +713,6 @@ def get_place_containers(
                 "li",
                 "article"
             ]:
-
                 break
 
             if (
@@ -597,7 +729,6 @@ def get_place_containers(
                     )
                 ) >= 20
             ):
-
                 break
 
             container = container.parent
@@ -614,9 +745,94 @@ def get_place_containers(
     return containers
 
 
-def search_daegu_page(
-    page_num
-):
+def get_detail_image_url(link):
+
+    if not link:
+        return ""
+
+    try:
+
+        response = requests.get(
+            link,
+            headers=HEADERS,
+            timeout=15
+        )
+
+        response.raise_for_status()
+
+    except requests.RequestException:
+
+        return ""
+
+    soup = BeautifulSoup(
+        response.text,
+        "html.parser"
+    )
+
+    meta_tags = [
+        soup.find(
+            "meta",
+            property="og:image"
+        ),
+        soup.find(
+            "meta",
+            attrs={
+                "name": "twitter:image"
+            }
+        )
+    ]
+
+    for meta_tag in meta_tags:
+
+        if meta_tag is None:
+            continue
+
+        image_url = meta_tag.get(
+            "content",
+            ""
+        ).strip()
+
+        if is_valid_image(
+            image_url
+        ):
+
+            return make_image_link(
+                image_url
+            )
+
+    image_selectors = [
+        ".view img",
+        ".detail img",
+        ".content img",
+        ".visual img",
+        ".swiper-slide img",
+        ".gallery img",
+        ".photo img",
+        ".img_wrap img"
+    ]
+
+    for selector in image_selectors:
+
+        image = soup.select_one(
+            selector
+        )
+
+        if image is None:
+            continue
+
+        image_url = find_image_url(
+            image.parent
+            if image.parent is not None
+            else image
+        )
+
+        if image_url:
+            return image_url
+
+    return ""
+
+
+def search_daegu_page(page_num):
 
     places = []
 
@@ -630,6 +846,7 @@ def search_daegu_page(
         response = requests.get(
             LIST_URL,
             params=params,
+            headers=HEADERS,
             timeout=15
         )
 
@@ -677,10 +894,18 @@ def search_daegu_page(
         if not address:
             continue
 
-        category = (
-            find_official_category(
-                container
+        image_url = find_image_url(
+            container
+        )
+
+        if not image_url:
+
+            image_url = get_detail_image_url(
+                link
             )
+
+        category = find_official_category(
+            container
         )
 
         if not category:
@@ -701,16 +926,18 @@ def search_daegu_page(
             "category": category,
             "place_type": place_type,
             "address": address,
+            "image_url": image_url,
             "link": link,
-            "source": "대구트립로드"
+            "source": "대구트립로드",
+            "content_type": "place",
+            "start_date": "",
+            "end_date": ""
         })
 
     return places
 
 
-def remove_duplicates(
-    places
-):
+def remove_duplicates(places):
 
     unique_places = []
     seen_names = set()
@@ -735,9 +962,7 @@ def remove_duplicates(
     return unique_places
 
 
-def search_daegu(
-    max_page=30
-):
+def search_daegu(max_page=30):
 
     places = []
     previous_names = set()
@@ -748,10 +973,8 @@ def search_daegu(
         max_page + 1
     ):
 
-        page_places = (
-            search_daegu_page(
-                page_num
-            )
+        page_places = search_daegu_page(
+            page_num
         )
 
         current_names = set()
@@ -802,7 +1025,7 @@ def search_daegu(
             break
 
         time.sleep(
-            0.2
+            0.1
         )
 
     places = remove_duplicates(
@@ -821,57 +1044,36 @@ if __name__ == "__main__":
 
     places = search_daegu()
 
-    category_counts = {}
-
     for place in places:
-
-        category = place[
-            "category"
-        ]
-
-        if category not in category_counts:
-
-            category_counts[
-                category
-            ] = 0
-
-        category_counts[
-            category
-        ] += 1
-
-        print(
-            f"장소명: "
-            f"{place['name']}"
-        )
-
-        print(
-            f"관광 분류: "
-            f"{place['category']}"
-        )
-
-        print(
-            f"장소 환경: "
-            f"{place['place_type']}"
-        )
-
-        print(
-            f"주소: "
-            f"{place['address']}"
-        )
-
-        print(
-            f"상세 링크: "
-            f"{place['link']}"
-        )
 
         print("-" * 50)
 
-    print("\n카테고리별 개수")
-
-    for category, count in (
-        category_counts.items()
-    ):
+        print(
+            "장소명:",
+            place["name"]
+        )
 
         print(
-            f"{category}: {count}개"
+            "관광 분류:",
+            place["category"]
+        )
+
+        print(
+            "장소 환경:",
+            place["place_type"]
+        )
+
+        print(
+            "주소:",
+            place["address"]
+        )
+
+        print(
+            "이미지:",
+            place["image_url"]
+        )
+
+        print(
+            "상세 링크:",
+            place["link"]
         )
