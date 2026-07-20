@@ -27,88 +27,105 @@ AVAILABLE_REGIONS = [
 ]
 
 
-# 처음에는 장소 데이터를 비워둠
-# Render 서버가 시작될 때 크롤링하지 않도록 함
-places = None
+# 수집한 관광지 데이터
+places = []
 
+# 현재 데이터 수집 중인지 확인
+is_collecting = False
 
-# 여러 요청이 동시에 들어왔을 때
-# 크롤링이 중복 실행되는 것을 방지
+# 데이터 수집이 완료됐는지 확인
+is_ready = False
+
+# 수집 중 발생한 오류
+collect_error = None
+
+# 여러 요청이 동시에 수집을 시작하지 못하게 함
 places_lock = threading.Lock()
 
 
-def collect_places():
+def collect_places_background():
+    """
+    서울과 대구 관광지 정보를
+    백그라운드에서 수집하는 함수
+    """
 
     global places
+    global is_collecting
+    global is_ready
+    global collect_error
 
-    # 이미 크롤링했다면
-    # 기존 데이터를 바로 반환
-    if places is not None:
-        return places
-
-    with places_lock:
-
-        # lock을 기다리는 동안
-        # 다른 요청이 데이터를 만들었을 수 있으므로 다시 확인
-        if places is not None:
-            return places
+    try:
 
         print(
             "서울·대구 관광지 데이터 수집 시작",
             flush=True
         )
 
+        # 실제 수집 시점에 크롤러를 불러옴
+        from seoul_scrapper import search_seoul
+        from daegu_scrapper import search_daegu
+
+        seoul_places = []
+        daegu_places = []
+
+        seoul_error = None
+        daegu_error = None
+
         try:
 
-            # 크롤러 import도 첫 검색 때 실행
-            # 서버 시작 시에는 크롤러를 불러오지 않음
-            from seoul_scrapper import search_seoul
-            from daegu_scrapper import search_daegu
+            seoul_places = search_seoul()
 
-            try:
-
-                seoul_places = search_seoul()
-
-                print(
-                    f"서울 데이터 수집 완료: "
-                    f"{len(seoul_places)}개",
-                    flush=True
-                )
-
-            except Exception as error:
-
-                print(
-                    f"서울 데이터 수집 실패: "
-                    f"{type(error).__name__}: {error}",
-                    flush=True
-                )
-
-                seoul_places = []
-
-            try:
-
-                daegu_places = search_daegu()
-
-                print(
-                    f"대구 데이터 수집 완료: "
-                    f"{len(daegu_places)}개",
-                    flush=True
-                )
-
-            except Exception as error:
-
-                print(
-                    f"대구 데이터 수집 실패: "
-                    f"{type(error).__name__}: {error}",
-                    flush=True
-                )
-
-                daegu_places = []
-
-            places = (
-                seoul_places
-                + daegu_places
+            print(
+                f"서울 데이터 수집 완료: "
+                f"{len(seoul_places)}개",
+                flush=True
             )
+
+        except Exception as error:
+
+            seoul_error = (
+                f"{type(error).__name__}: {error}"
+            )
+
+            print(
+                f"서울 데이터 수집 실패: "
+                f"{seoul_error}",
+                flush=True
+            )
+
+        try:
+
+            daegu_places = search_daegu()
+
+            print(
+                f"대구 데이터 수집 완료: "
+                f"{len(daegu_places)}개",
+                flush=True
+            )
+
+        except Exception as error:
+
+            daegu_error = (
+                f"{type(error).__name__}: {error}"
+            )
+
+            print(
+                f"대구 데이터 수집 실패: "
+                f"{daegu_error}",
+                flush=True
+            )
+
+        collected_places = (
+            seoul_places
+            + daegu_places
+        )
+
+        # 둘 중 하나라도 정상적으로 수집됐으면 사용
+        if collected_places:
+
+            places = collected_places
+            is_ready = True
+            collect_error = None
 
             print(
                 f"전체 데이터 수집 완료: "
@@ -116,17 +133,74 @@ def collect_places():
                 flush=True
             )
 
-        except Exception as error:
+        else:
+
+            is_ready = False
+
+            collect_error = (
+                "서울과 대구 관광지 데이터를 "
+                "모두 수집하지 못했습니다."
+            )
+
+            if seoul_error:
+                collect_error += (
+                    f" 서울 오류: {seoul_error}"
+                )
+
+            if daegu_error:
+                collect_error += (
+                    f" 대구 오류: {daegu_error}"
+                )
 
             print(
-                f"크롤러 불러오기 실패: "
-                f"{type(error).__name__}: {error}",
+                collect_error,
                 flush=True
             )
 
-            places = []
+    except Exception as error:
 
-    return places
+        is_ready = False
+
+        collect_error = (
+            f"{type(error).__name__}: {error}"
+        )
+
+        print(
+            f"크롤러 불러오기 실패: "
+            f"{collect_error}",
+            flush=True
+        )
+
+    finally:
+
+        is_collecting = False
+
+
+def start_background_collection():
+    """
+    관광지 수집 스레드를 시작하는 함수
+    """
+
+    global is_collecting
+
+    # 이미 완료됐다면 다시 실행하지 않음
+    if is_ready:
+        return
+
+    with places_lock:
+
+        # 이미 다른 요청에서 수집 중이면 실행하지 않음
+        if is_collecting:
+            return
+
+        is_collecting = True
+
+        thread = threading.Thread(
+            target=collect_places_background,
+            daemon=True
+        )
+
+        thread.start()
 
 
 def filter_places(
@@ -138,13 +212,11 @@ def filter_places(
 
     filtered_places = []
 
-    # 쉼표를 공백으로 변경
     keyword = keyword.replace(
         ",",
         " "
     )
 
-    # 공백을 기준으로 검색어 분리
     keywords = keyword.lower().split()
 
     for place in place_list:
@@ -179,8 +251,6 @@ def filter_places(
             ""
         )
 
-        # 장소의 모든 검색 정보를
-        # 하나의 문자열로 합침
         search_text = (
             f"{place_name} "
             f"{place_region} "
@@ -190,22 +260,20 @@ def filter_places(
             f"{place_source}"
         ).lower()
 
-        # 지역을 선택하지 않으면
-        # 서울과 대구 모두 검색
+        # 지역이 빈 문자열이면 전체 지역
         region_match = (
             not region
             or place_region == region
         )
 
-        # weather는 환경을 제한하는 값이 아니라
-        # 날씨 기준으로 정렬하는 값
+        # weather는 필터가 아니라
+        # 날씨에 따른 정렬 기능
         place_type_match = (
             not place_type
             or place_type == "weather"
             or place_type_value == place_type
         )
 
-        # 입력한 검색어가 모두 포함되어 있는지 확인
         keyword_match = all(
             word in search_text
             for word in keywords
@@ -234,14 +302,12 @@ def get_weather_infos(
     if not selected_date:
         return weather_infos
 
-    # 특정 지역을 선택한 경우
     if region:
 
         target_regions = [
             region
         ]
 
-    # 전체 지역을 선택한 경우
     else:
 
         target_regions = (
@@ -326,28 +392,26 @@ def sort_places_by_weather(
 
         type_order = {}
 
-        for index, place_type in enumerate(
+        for index, current_type in enumerate(
             recommended_types
         ):
 
             type_order[
-                place_type
+                current_type
             ] = index
 
         region_type_orders[
             region
         ] = type_order
 
-    def get_sort_value(
-        place
-    ):
+    def get_sort_value(place):
 
         place_region = place.get(
             "region",
             ""
         )
 
-        place_type = place.get(
+        place_type_value = place.get(
             "place_type",
             ""
         )
@@ -363,7 +427,7 @@ def sort_places_by_weather(
         )
 
         order_number = type_order.get(
-            place_type,
+            place_type_value,
             99
         )
 
@@ -392,7 +456,10 @@ def get_selected_date_label(
             selected_date
         )
 
-    except (ValueError, TypeError):
+    except (
+        ValueError,
+        TypeError
+    ):
 
         return selected_date
 
@@ -427,13 +494,244 @@ def get_search_values():
     )
 
 
+def get_loading_page():
+    """
+    관광지 수집 중 표시할 페이지
+    5초마다 같은 검색 주소를 새로고침함
+    """
+
+    return """
+    <!DOCTYPE html>
+
+    <html lang="ko">
+
+    <head>
+
+        <meta charset="UTF-8">
+
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+        >
+
+        <meta
+            http-equiv="refresh"
+            content="5"
+        >
+
+        <title>
+            관광지 정보 준비 중
+        </title>
+
+        <style>
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                background:
+                    linear-gradient(
+                        135deg,
+                        #fff8eb,
+                        #f5f9ff
+                    );
+                font-family:
+                    Arial,
+                    "Noto Sans KR",
+                    sans-serif;
+            }
+
+            .loading-box {
+                width: min(
+                    520px,
+                    100%
+                );
+                padding: 48px 30px;
+                background: white;
+                border-radius: 24px;
+                text-align: center;
+                box-shadow:
+                    0 15px 40px
+                    rgba(0, 0, 0, 0.1);
+            }
+
+            .spinner {
+                width: 54px;
+                height: 54px;
+                margin:
+                    0 auto
+                    25px;
+                border:
+                    7px solid
+                    #eeeeee;
+                border-top-color:
+                    #ff9d45;
+                border-radius: 50%;
+                animation:
+                    spin
+                    1s
+                    linear
+                    infinite;
+            }
+
+            @keyframes spin {
+
+                to {
+                    transform:
+                        rotate(360deg);
+                }
+
+            }
+
+            h1 {
+                margin:
+                    0
+                    0
+                    18px;
+                font-size: 28px;
+                color: #222222;
+            }
+
+            p {
+                margin: 0;
+                color: #666666;
+                font-size: 16px;
+                line-height: 1.8;
+            }
+
+            .notice {
+                margin-top: 20px;
+                padding: 14px;
+                border-radius: 12px;
+                background: #fff6e8;
+                color: #9a5a16;
+                font-size: 14px;
+            }
+
+            a {
+                display: inline-block;
+                margin-top: 24px;
+                color: #444444;
+            }
+
+        </style>
+
+    </head>
+
+    <body>
+
+        <main class="loading-box">
+
+            <div class="spinner"></div>
+
+            <h1>
+                관광지 정보를 준비하고 있습니다
+            </h1>
+
+            <p>
+                서울과 대구 관광지 정보를 수집 중입니다.
+                <br>
+                완료되면 검색 결과가 자동으로 표시됩니다.
+            </p>
+
+            <div class="notice">
+                처음 검색할 때만 시간이 걸리며,
+                이후 검색은 빠르게 실행됩니다.
+            </div>
+
+            <a href="/">
+                메인 화면으로 돌아가기
+            </a>
+
+        </main>
+
+    </body>
+
+    </html>
+    """
+
+
+def get_collection_error_page():
+    """
+    크롤링 오류 안내 화면
+    """
+
+    error_message = (
+        collect_error
+        or "알 수 없는 오류가 발생했습니다."
+    )
+
+    return f"""
+    <!DOCTYPE html>
+
+    <html lang="ko">
+
+    <head>
+
+        <meta charset="UTF-8">
+
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+        >
+
+        <title>
+            관광지 정보 수집 실패
+        </title>
+
+    </head>
+
+    <body>
+
+        <main
+            style="
+                max-width: 700px;
+                margin: 80px auto;
+                padding: 30px;
+                font-family: Arial, sans-serif;
+            "
+        >
+
+            <h1>
+                관광지 정보를 불러오지 못했습니다
+            </h1>
+
+            <p>
+                {error_message}
+            </p>
+
+            <p>
+                Render 로그에서 수집 실패 원인을 확인해 주세요.
+            </p>
+
+            <a href="/">
+                메인 화면으로 돌아가기
+            </a>
+
+        </main>
+
+    </body>
+
+    </html>
+    """
+
+
 @app.route("/")
 def home():
 
+    # 메인 화면을 연 뒤
+    # 백그라운드에서 관광지 수집 시작
+    start_background_collection()
+
     try:
 
-        # 날짜 목록 생성은 크롤링과 관계없으므로
-        # 메인 화면에서 바로 실행
         forecast_dates = get_forecast_dates(
             "서울"
         )
@@ -457,10 +755,11 @@ def home():
 @app.route("/health")
 def health():
 
-    # Render에서 서버가 실행 중인지 확인하기 위한 경로
-    # 이 경로에서는 크롤링이나 날씨 API를 실행하지 않음
     return {
-        "status": "ok"
+        "status": "ok",
+        "data_ready": is_ready,
+        "collecting": is_collecting,
+        "place_count": len(places)
     }, 200
 
 
@@ -474,11 +773,35 @@ def search():
         keyword
     ) = get_search_values()
 
-    # 첫 검색 요청이 들어왔을 때만 크롤링
-    all_places = collect_places()
+    # 아직 준비되지 않았다면
+    # 검색 요청에서 크롤링을 기다리지 않음
+    if not is_ready:
+
+        start_background_collection()
+
+        # 현재 수집 중이면 준비 화면 표시
+        if is_collecting:
+
+            return (
+                get_loading_page(),
+                200
+            )
+
+        # 수집은 끝났지만 오류가 발생한 경우
+        if collect_error:
+
+            return (
+                get_collection_error_page(),
+                500
+            )
+
+        return (
+            get_loading_page(),
+            200
+        )
 
     filtered_places = filter_places(
-        all_places,
+        places,
         region,
         place_type,
         keyword
@@ -489,8 +812,6 @@ def search():
         selected_date
     )
 
-    # 날씨 추천을 선택했을 때만
-    # 날씨에 적합한 환경 순으로 정렬
     if place_type == "weather":
 
         filtered_places = (
@@ -530,11 +851,20 @@ def download():
         keyword
     ) = get_search_values()
 
-    # 아직 데이터가 없다면 여기서 수집
-    all_places = collect_places()
+    # 수집이 끝나지 않았다면
+    # CSV 생성도 기다리지 않게 함
+    if not is_ready:
+
+        start_background_collection()
+
+        return (
+            "관광지 정보를 준비 중입니다. "
+            "잠시 후 검색 결과 화면에서 다시 다운로드해 주세요.",
+            503
+        )
 
     filtered_places = filter_places(
-        all_places,
+        places,
         region,
         place_type,
         keyword
@@ -545,7 +875,6 @@ def download():
         selected_date
     )
 
-    # 검색 결과 화면과 동일한 순서로 저장
     if place_type == "weather":
 
         filtered_places = (
